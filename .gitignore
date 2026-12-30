@@ -92,3 +92,7 @@ app.*.map.json
 # Root module outputs are built from root_module/jni.
 /root_module/build/
 /root_module/module/system/**/*.so
+
+# Non-Android platform folders (Android-only release repo)
+/ios/
+/windows/

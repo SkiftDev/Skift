@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  Skift for Android and iOS &nbsp; · &nbsp; <a href="docs/GUIDE.md">Feature guide</a>
+  Skift for Android &nbsp; · &nbsp; <a href="docs/GUIDE.md">Feature guide</a>
 </p>
 
 <p align="center">

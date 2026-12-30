@@ -5557,7 +5557,7 @@ class _AboutSkiftPage extends ConsumerWidget {
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          'SKIFT MOBILE · VERSION 0.1.0+1',
+                          'SKIFT MOBILE · VERSION 1.0.0+1',
                           style: SkiftTheme.mono(
                             color: tokens.inkMuted,
                             size: 10,

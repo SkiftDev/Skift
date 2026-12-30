@@ -4,7 +4,7 @@ Skift's original software and the combined application are licensed under [GNU G
 
 ## Android
 
-The development toolchain uses Flutter 3.50.2 (Dart 3.14.2), JDK 17, Android SDK platform 37, NDK 28.2.13676358 and CMake 3.22.1. Use the checked-in Gradle 9.5.0 wrapper. Install Flutter's Android prerequisites, accept the relevant SDK terms and run these commands from the project root. Windows desktop support requires permission to create symbolic links on Windows.
+The development toolchain uses Flutter 3.50.2 (Dart 3.14.2), JDK 17, Android SDK platform 37, NDK 28.2.13676358 and CMake 3.22.1. Use the checked-in Gradle 9.5.0 wrapper. Install Flutter's Android prerequisites, accept the relevant SDK terms and run these commands from the project root.
 
 ```sh
 flutter doctor -v

@@ -1,10 +1,10 @@
 name: skift_app
 description: >-
-  Skift native mobile application for Android and iOS — multi-source streaming
+  Skift native mobile application for Android — multi-source streaming
   (YouTube Music, SoundCloud, Lossless FLAC), global Live Radio, synced lyrics,
   AutoEQ calibration, and Sound Studio controls backed by Skift Web.
 publish_to: 'none'
-version: 0.1.0+1
+version: 1.0.0+1
 
 environment:
   sdk: '>=3.4.0 <4.0.0'

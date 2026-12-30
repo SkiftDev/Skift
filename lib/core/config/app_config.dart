@@ -33,7 +33,7 @@ class SkiftAppConfig {
   /// Facebook Login so `supabase.co` never appears in the user's browser.
   static const String defaultAuthBridgeUrl = 'https://auth.skiftmusic.cv';
 
-  /// Current client build number matching `pubspec.yaml` (`version: 0.1.0+1`).
+  /// Current client build number matching `pubspec.yaml` (`version: 1.0.0+1`).
   /// Override at release build time via `--dart-define=LARRBI_BUILD_NUMBER=N`.
   static const int defaultAppBuildNumber = 1;
 

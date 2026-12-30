@@ -7,7 +7,7 @@
 Open **Appearance → Music tweaks**, or search for **Music tweaks** in App Settings. These preferences stay on this device.
 
 - **Names** lets you choose the case of song titles and artist names independently. Tap the swap arrows to reverse the pair. Clean up video titles hides common trailing video labels. The original metadata stays available for tag editing, searching and scrobbling.
-- **App icon** queues a launcher change for the next cold start on Android and iOS. Fully close Skift and reopen it. Returning from the background does not apply the change. Select the current icon to cancel, or choose Original to restore the black icon. Some launchers cache icons.
+- **App icon** queues a launcher change for the next cold start on Android. Fully close Skift and reopen it. Returning from the background does not apply the change. Select the current icon to cancel, or choose Original to restore the black icon. Some launchers cache icons.
 - **Lock screen** controls the details and artwork sent to system media controls, including Bluetooth displays and the system queue. Hide details replaces the track information with a generic label. This setting leaves the home widget and listening history alone. The operating system determines which buttons it shows.
 - **Covers** changes the shape and color of small track thumbnails. Large covers and custom player frames keep their own styling.
 
@@ -35,7 +35,7 @@ In **Playback & Transitions**, turn on **DJ Automix** to choose a mixing style. 
 - **Radio** aims for a short 2.2-second transition at the original tempo.
 - **Extended Mix** allows up to 12 seconds.
 
-On Android and iOS, Automix reads up to 16 seconds from the end and beginning of accessible local or cached files. Analysis runs on the device. It estimates beat spacing, phase, quiet passages, pitch classes and energy in the bass and vocal ranges. Strong midrange in both tracks can shorten the blend, including for instrumental tracks. Timing and key estimates can be inaccurate. Android also attenuates overlapping bass on compatible beat-matched tracks through the Sound Lab processor.
+On Android, Automix reads up to 16 seconds from the end and beginning of accessible local or cached files. Analysis runs on the device. It estimates beat spacing, phase, quiet passages, pitch classes and energy in the bass and vocal ranges. Strong midrange in both tracks can shorten the blend, including for instrumental tracks. Timing and key estimates can be inaccurate. Android also attenuates overlapping bass on compatible beat-matched tracks through the Sound Lab processor.
 
 Automix keeps the queue order. Temporary speed adjustments return to normal as the transition ends. When analysis is unavailable, including for uncached streams, it uses the original equal-power fade if the next track is ready. Bit-perfect output, live radio and repeat-one skip the DJ mix.
 
