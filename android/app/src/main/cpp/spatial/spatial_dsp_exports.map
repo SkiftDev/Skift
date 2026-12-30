@@ -1,0 +1,7 @@
+{
+    global:
+        Java_com_skift_app_dsp_NativeSpatialDsp_*;
+        Java_com_skift_app_dsp_NativeSoundLab_*;
+        skift_spatial_*;
+    local: *;
+};

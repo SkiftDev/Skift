@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="xposed_scope">
+        <!-- Self-check so Skift detects Vector/LSPosed activation immediately -->
+        <item>com.skift.app</item>
+        <!-- YouTube Music & YouTube (Official, Morphe, ReVanced, RVX) -->
+        <item>com.google.android.apps.youtube.music</item>
+        <item>app.morphe.android.apps.youtube.music</item>
+        <item>app.rvx.android.apps.youtube.music</item>
+        <item>app.revanced.android.apps.youtube.music</item>
+        <item>com.google.android.youtube</item>
+        <item>app.revanced.android.youtube</item>
+        <item>app.rvx.android.youtube</item>
+        <!-- Major Streaming Services -->
+        <item>com.spotify.music</item>
+        <item>com.spotify.lite</item>
+        <item>com.apple.android.music</item>
+        <item>com.aspiro.tidal</item>
+        <item>com.amazon.mp3</item>
+        <item>deezer.android.app</item>
+        <item>com.soundcloud.android</item>
+        <item>com.qobuz.music</item>
+        <item>com.bandcamp.android</item>
+        <item>com.pandora.android</item>
+        <item>com.audiomack</item>
+        <item>com.anghami</item>
+        <item>com.jio.media.jiobeats</item>
+        <item>com.gaana</item>
+        <item>com.bsbportal.music</item>
+        <item>com.tencent.qqmusic</item>
+        <item>com.netease.cloudmusic</item>
+        <!-- Hi-Fi, Local & OEM Music Players -->
+        <item>com.maxmpz.audioplayer</item>
+        <item>in.krosbits.musicolet</item>
+        <item>com.kodarkooperativet.blackplayerfree</item>
+        <item>com.kodarkooperativet.blackplayerex</item>
+        <item>com.neutroncode.mp</item>
+        <item>com.extreamsd.usbaudioplayerpro</item>
+        <item>app.symfonium.music.player</item>
+        <item>tv.plex.labs.plexamp</item>
+        <item>com.piyush.music</item>
+        <item>code.name.monkey.retromusic</item>
+        <item>org.oxycblt.auxio</item>
+        <item>org.videolan.vlc</item>
+        <item>com.aimp.player</item>
+        <item>com.foobar2000.foobar2000</item>
+        <item>com.sec.android.app.music</item>
+        <item>com.miui.player</item>
+    </string-array>
+</resources>

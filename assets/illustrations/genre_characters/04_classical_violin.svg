@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480" width="400" height="480">
+  <defs>
+    <linearGradient id="g4_suit" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF3B30"/>
+      <stop offset="65%" stop-color="#D61F26"/>
+      <stop offset="100%" stop-color="#960E15"/>
+    </linearGradient>
+    <linearGradient id="g4_violin" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34F59E"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="g4_boot" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE473"/>
+      <stop offset="100%" stop-color="#F29F05"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Bold elongated curved black ground shadow -->
+  <path d="M188 434 C224 418, 276 412, 304 424 C316 430, 304 446, 266 452 C226 458, 174 444, 188 434 Z" fill="#0C0E14"/>
+
+  <!-- Floating soft musical petals/notes -->
+  <path d="M168 120 C174 110, 182 112, 178 122 C174 128, 164 126, 168 120 Z" fill="#FF7DB8"/>
+  <path d="M196 96 C202 86, 212 90, 206 100 C202 106, 192 104, 196 96 Z" fill="#FFE473"/>
+  <circle cx="144" cy="142" r="4.5" fill="#FF7DB8"/>
+  <circle cx="222" cy="110" r="3.8" fill="#34F59E"/>
+
+  <!-- Back striding long slender crimson trouser -->
+  <path d="M198 256 C186 296, 174 338, 166 376 L192 380 C204 342, 218 302, 230 262 Z" fill="#A6141B"/>
+  <!-- Back chunky mustard boot -->
+  <path d="M150 378 C162 364, 186 364, 196 382 C200 392, 188 402, 168 402 L144 398 C138 392, 142 384, 150 378 Z" fill="url(#g4_boot)"/>
+  <path d="M144 394 L194 396" stroke="#0C0E14" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- Front sweeping grand-stride crimson trouser -->
+  <path d="M214 250 C246 286, 270 338, 286 392 L252 402 C238 352, 218 308, 190 274 Z" fill="url(#g4_suit)"/>
+
+  <!-- Front dramatic oversized mustard-yellow boot -->
+  <path d="M244 394 C264 376, 296 364, 316 374 C328 380, 322 404, 298 422 C278 438, 250 434, 240 420 C236 412, 238 400, 244 394 Z" fill="url(#g4_boot)"/>
+  <path d="M242 422 C264 434, 294 428, 316 402 L322 412 C298 438, 266 444, 240 430 Z" fill="#0C0E14"/>
+
+  <!-- Sweeping red maestro suit torso & flowing coat-tail -->
+  <path d="M190 156 C214 140, 254 146, 264 176 C272 206, 258 248, 234 270 C210 278, 184 268, 178 242 C172 216, 176 174, 190 156 Z" fill="url(#g4_suit)"/>
+  <path d="M238 192 C266 212, 282 248, 290 286 C264 282, 244 266, 228 240 Z" fill="#B5171F"/>
+  <!-- Crisp black vest & white lapel collar -->
+  <path d="M198 154 L228 158 L206 212 L188 194 Z" fill="#0C0E14"/>
+  <path d="M206 154 L222 156 L208 192 Z" fill="#FFFFFF"/>
+
+  <!-- Left arm reaching forward under violin neck -->
+  <path d="M196 174 C168 188, 144 202, 120 206 C112 206, 110 194, 120 188 C142 178, 168 164, 190 158 Z" fill="#D61F26"/>
+
+  <!-- Tiny expressive head & sculpted crimson maestro hat -->
+  <g transform="translate(234,126)">
+    <circle cx="-4" cy="8" r="15" fill="#FFB4C6"/>
+    <path d="M-20 4 C-22 -8, -4 -14, 10 -6 C4 -2, -8 0, -20 4 Z" fill="#0C0E14"/>
+    <path d="M-12 -8 C0 -26, 26 -24, 30 -6 C32 4, 22 10, 12 8 C4 6, -6 0, -12 -8 Z" fill="url(#g4_suit)"/>
+    <path d="M-14 8 C-10 11, -6 11, -4 8" fill="none" stroke="#0C0E14" stroke-width="2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Vibrant emerald-green Violin held across shoulder -->
+  <g transform="translate(170,184) rotate(-18)">
+    <rect x="-86" y="-4" width="60" height="8" rx="4" fill="#059669"/>
+    <circle cx="-88" cy="0" r="8" fill="#34F59E"/>
+    <circle cx="-88" cy="0" r="3.2" fill="#0C0E14"/>
+    <path d="M-30 -12 C-18 -24, 4 -22, 14 -12 C22 -18, 42 -24, 54 -10 C62 0, 62 14, 52 24 C40 34, 22 30, 14 22 C4 30, -18 32, -30 20 C-38 12, -38 -4, -30 -12 Z" fill="url(#g4_violin)"/>
+    <path d="M12 -4 L12 16" stroke="#FFE473" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M26 2 L48 2 L46 10 L26 10 Z" fill="#0C0E14"/>
+    <line x1="-82" y1="-1" x2="46" y2="3" stroke="#FFFFFF" stroke-width="1.3"/>
+    <line x1="-82" y1="3" x2="46" y2="7" stroke="#FFFFFF" stroke-width="1.3"/>
+  </g>
+
+  <!-- Right bowing arm curving cleanly from shoulder to bow frog -->
+  <path d="M236 168 C252 192, 244 222, 214 234 C198 240, 188 230, 194 218 C206 212, 220 202, 222 184 Z" fill="url(#g4_suit)"/>
+  <!-- White cuff flash -->
+  <path d="M198 214 L212 224 L204 234 L190 224 Z" fill="#FFFFFF"/>
+
+  <!-- Long delicate violin bow drawn cleanly across strings -->
+  <line x1="116" y1="146" x2="232" y2="254" stroke="#FFE473" stroke-width="3.5" stroke-linecap="round"/>
+  <line x1="118" y1="150" x2="230" y2="256" stroke="#FFFFFF" stroke-width="1.5"/>
+
+  <!-- Expressive sculpted hands gripping neck & bow -->
+  <ellipse cx="118" cy="198" rx="9" ry="7" transform="rotate(-18 118 198)" fill="#FFB4C6"/>
+  <ellipse cx="196" cy="224" rx="9.5" ry="7.5" transform="rotate(32 196 224)" fill="#FFB4C6"/>
+</svg>

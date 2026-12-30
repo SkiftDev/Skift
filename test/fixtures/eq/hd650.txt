@@ -1,0 +1,13 @@
+# HD 650 / AutoEq measurement by oratory1990
+# https://github.com/jaakkopasanen/AutoEq/tree/master/results/oratory1990/over-ear/Sennheiser%20HD%20650
+Preamp: -6.10 dB
+Filter 1: ON LSC Fc 105Hz Gain +6.40dB Q .70
+Filter 2: ON PK Fc 8800Hz Gain +5.10dB Q 1.42
+Filter 3: ON PK Fc 118Hz Gain -3.10dB Q .50
+Filter 4: ON PK Fc 37Hz Gain +.70dB Q 3.96
+Filter 5: ON PK Fc 3169Hz Gain -1.70dB Q 3.89
+Filter 6: ON HSC Fc 10000Hz Gain -2.10dB Q .70
+Filter 7: ON PK Fc 1227Hz Gain -1.20dB Q 2.53
+Filter 8: ON PK Fc 2055Hz Gain +1.20dB Q 3.23
+Filter 9: ON PK Fc 587Hz Gain +.40dB Q 1.19
+Filter 10: ON PK Fc 5332Hz Gain -1.10dB Q 5.75

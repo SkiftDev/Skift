@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480" width="400" height="480">
+  <defs>
+    <linearGradient id="g5_blue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4A7DFF"/>
+      <stop offset="100%" stop-color="#1E35E0"/>
+    </linearGradient>
+    <linearGradient id="g5_pants" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF4733"/>
+      <stop offset="65%" stop-color="#E61E1E"/>
+      <stop offset="100%" stop-color="#9E0B0F"/>
+    </linearGradient>
+    <linearGradient id="g5_disc1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3BF5D6"/>
+      <stop offset="50%" stop-color="#C8D4FF"/>
+      <stop offset="100%" stop-color="#5B4BFF"/>
+    </linearGradient>
+    <linearGradient id="g5_disc2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE066"/>
+      <stop offset="55%" stop-color="#FF6B4A"/>
+      <stop offset="100%" stop-color="#C84BFF"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Crisp dark ground shadows -->
+  <ellipse cx="294" cy="436" rx="44" ry="11" fill="#0C0E14"/>
+  <ellipse cx="104" cy="378" rx="22" ry="7" fill="#0C0E14"/>
+
+  <!-- Small spinning accent disc left -->
+  <g transform="translate(124,234) rotate(36)">
+    <ellipse cx="0" cy="0" rx="24" ry="7.5" fill="url(#g5_disc1)"/>
+    <ellipse cx="0" cy="0" rx="6" ry="2.2" fill="#FFFFFF"/>
+  </g>
+
+  <!-- Large glowing coral-orange vinyl/CD disc spinning right with motion ring -->
+  <g transform="translate(314,218) rotate(-38)">
+    <ellipse cx="0" cy="0" rx="62" ry="20" fill="none" stroke="#FF6B4A" stroke-width="2" opacity="0.45"/>
+    <ellipse cx="0" cy="0" rx="54" ry="17" fill="url(#g5_disc2)"/>
+    <ellipse cx="0" cy="0" rx="34" ry="10" fill="none" stroke="#FFFFFF" stroke-width="2" opacity="0.75"/>
+    <ellipse cx="0" cy="0" rx="14" ry="4.5" fill="#FFFFFF"/>
+    <ellipse cx="0" cy="0" rx="5" ry="1.8" fill="#0C0E14"/>
+  </g>
+
+  <!-- Back sweeping red track-pant leg extended left -->
+  <path d="M188 258 C154 282, 122 316, 98 358 L122 370 C150 338, 182 308, 212 282 Z" fill="url(#g5_pants)"/>
+  <g transform="translate(104,364) rotate(-34)">
+    <path d="M-18 -8 C-2 -14, 18 -10, 26 2 C30 8, 22 16, 8 16 L-20 12 Z" fill="#FFFFFF"/>
+    <path d="M-18 10 L24 12" stroke="#0C0E14" stroke-width="4" stroke-linecap="round"/>
+  </g>
+
+  <!-- MASSIVE sculptural billowing front vermilion-red pant leg -->
+  <path d="M196 250 C244 252, 286 286, 294 340 C298 368, 294 392, 288 408 L244 402 C240 364, 218 334, 184 308 C172 292, 178 262, 196 250 Z" fill="url(#g5_pants)"/>
+  <path d="M196 312 C222 332, 244 358, 258 386 C236 376, 208 354, 190 326 Z" fill="#0C0E14"/>
+
+  <!-- Futuristic chunky white sneaker planted right -->
+  <path d="M254 404 C272 394, 304 398, 320 416 C328 426, 322 438, 302 440 L254 436 C244 428, 246 412, 254 404 Z" fill="#FFFFFF"/>
+  <path d="M250 432 C272 436, 304 436, 322 428" fill="none" stroke="#0C0E14" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M276 408 L286 420 M290 410 L298 422" stroke="#0C0E14" stroke-width="2.2" stroke-linecap="round"/>
+
+  <!-- Cobalt-blue sculpted torso & dynamic curved left arm -->
+  <path d="M168 202 C186 184, 224 186, 238 214 C246 232, 240 254, 222 264 C198 272, 172 262, 164 240 C158 224, 160 210, 168 202 Z" fill="url(#g5_blue)"/>
+  <path d="M174 208 C144 212, 128 228, 134 244 C140 258, 164 256, 184 242 L176 226 C164 234, 152 234, 150 228 C150 222, 164 220, 180 218 Z" fill="url(#g5_blue)"/>
+
+  <!-- Tiny expressive dark head with bun & glowing visor line -->
+  <circle cx="192" cy="176" r="15" fill="#0C0E14"/>
+  <circle cx="178" cy="166" r="8.5" fill="#0C0E14"/>
+  <path d="M196 174 L206 172" stroke="#3BF5D6" stroke-width="3.5" stroke-linecap="round"/>
+
+  <!-- Hero cobalt-blue arm thrusting straight UP to balance overhead disc -->
+  <path d="M224 216 C252 198, 266 164, 262 122 C260 106, 240 104, 236 122 C230 144, 224 176, 206 196 Z" fill="url(#g5_blue)"/>
+  <!-- Tapered pointing fingertip touching center of top disc -->
+  <path d="M238 122 C238 104, 246 82, 250 74 C254 70, 258 84, 260 104 C262 114, 262 124, 252 128 Z" fill="#3B66FF"/>
+
+  <!-- ICONIC HERO SPINNING HOLOGRAPHIC DISC ON FINGERTIP -->
+  <g transform="translate(252,72) rotate(-8)">
+    <ellipse cx="0" cy="0" rx="70" ry="18" fill="url(#g5_disc1)"/>
+    <ellipse cx="0" cy="0" rx="46" ry="11" fill="none" stroke="#FFFFFF" stroke-width="2.5" opacity="0.8"/>
+    <ellipse cx="0" cy="0" rx="18" ry="5" fill="#FFFFFF"/>
+    <ellipse cx="0" cy="0" rx="6" ry="2" fill="#0C0E14"/>
+  </g>
+</svg>

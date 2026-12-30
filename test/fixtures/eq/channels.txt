@@ -1,0 +1,19 @@
+# Reference correction
+Preamp: -5.375 dB # leave headroom
+Channel: L
+Filter 1: ON LS 6 dB Fc 100 Hz Gain 8 dB
+Filter 2: OFF PK Fc 1,000.25 Hz Gain -3.125 dB Q 8.0
+Channel: R
+Filter 3: ON HS 12 dB Fc 10000 Hz Gain -8 dB
+Filter 4: ON LSC Fc 105 Hz Gain 4.5 dB Q 0.71
+Filter 5: ON HSC Fc 9000 Hz Gain 2.25 dB Q 0.707
+Channel: all
+Filter 6: ON LP Fc 19000 Hz
+Filter 7: ON LPQ Fc 18500 Hz Q 0.819
+Filter 8: ON HP Fc 22 Hz
+Filter 9: OFF HPQ Fc 30 Hz Q 2
+Filter 10: ON BP Fc 2150 Hz Q 0.8
+Filter 11: ON NO Fc 60 Hz
+Filter 12: ON LS Fc 92 Hz Gain 2 dB
+Filter 13: ON HS Fc 6400 Hz Gain 0.75 dB
+# Filter 14: ON PK Fc 5000 Hz Gain 5 dB Q 1

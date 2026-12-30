@@ -1,0 +1,158 @@
+Package	Version	Dependency	License text screening
+archive	4.8.0	transitive	MIT-style
+args	2.7.0	transitive	BSD-style
+async	2.13.1	transitive	BSD-style
+audio_service	0.18.19	direct main	MIT-style
+audio_service_platform_interface	0.1.3	transitive	MIT-style
+audio_service_web	0.1.4	transitive	MIT-style
+audio_session	0.1.25	direct main	MIT-style
+boolean_selector	2.1.2	transitive	BSD-style
+cached_network_image	3.4.1	direct main	MIT-style
+cached_network_image_platform_interface	4.1.1	transitive	MIT-style
+cached_network_image_web	1.3.1	transitive	MIT-style
+characters	1.4.1	transitive	BSD-style
+clock	1.1.3	transitive	Apache-2.0
+code_assets	2.2.0	transitive	BSD-style
+collection	1.19.1	transitive	BSD-style
+cross_file	0.3.5+5	transitive	BSD-style
+crypto	3.0.8	direct main	BSD-style
+csslib	1.0.2	transitive	BSD-style
+cupertino_icons	1.0.9	direct main	MIT-style
+cupertino_ui	1.1.7	direct main	BSD-style
+desktop_webview_window	0.4.3	transitive	Apache-2.0
+device_frame	1.4.0	transitive	MIT-style
+device_preview	1.3.1	direct main	MIT-style
+dio	5.11.1	direct main	MIT-style
+dio_web_adapter	2.2.2	transitive	MIT-style
+fake_async	1.3.3	transitive	Apache-2.0
+ffi	2.2.0	transitive	BSD-style
+file	7.0.1	transitive	BSD-style
+file_selector	1.1.0	direct main	BSD-style
+file_selector_android	0.5.2+11	transitive	Apache-2.0
+file_selector_ios	0.5.3+7	transitive	BSD-style
+file_selector_linux	0.9.4+1	transitive	BSD-style
+file_selector_macos	0.9.5+2	transitive	BSD-style
+file_selector_platform_interface	2.7.0	transitive	BSD-style
+file_selector_web	0.9.5	transitive	BSD-style
+file_selector_windows	0.9.3+6	transitive	BSD-style
+fixnum	1.1.1	transitive	BSD-style
+flutter	0.0.0	direct main	BSD-style
+flutter_cache_manager	3.5.0	transitive	MIT-style
+flutter_lints	6.0.0	direct dev	BSD-style
+flutter_localizations	0.0.0	transitive	Flutter SDK (see SDK license)
+flutter_riverpod	2.6.1	direct main	MIT-style
+flutter_secure_storage	9.2.4	direct main	BSD-style
+flutter_secure_storage_linux	1.2.3	transitive	BSD-style
+flutter_secure_storage_macos	3.1.3	transitive	BSD-style
+flutter_secure_storage_platform_interface	1.1.2	transitive	BSD-style
+flutter_secure_storage_web	1.2.1	transitive	BSD-style
+flutter_secure_storage_windows	3.1.2	transitive	BSD-style
+flutter_svg	2.5.1	direct main	MIT-style
+flutter_test	0.0.0	direct dev	Flutter SDK (see SDK license)
+flutter_web_auth_2	6.1.0	direct main	MIT-style
+flutter_web_auth_2_desktop_webview	6.0.1	transitive	MIT-style
+flutter_web_auth_2_platform_interface	6.0.0	transitive	MIT-style
+flutter_web_plugins	0.0.0	transitive	Flutter SDK (see SDK license)
+freezed_annotation	3.1.0	transitive	MIT-style
+go_router	14.8.1	direct main	BSD-style
+google_fonts	6.3.3	direct main	BSD-style
+hooks	2.2.0	transitive	BSD-style
+html	0.15.7	transitive	MIT-style
+http	1.6.0	transitive	BSD-style
+http_parser	4.1.2	transitive	BSD-style
+intl	0.20.3	transitive	BSD-style
+jni	1.2.1	transitive	BSD-style
+jni_flutter	1.1.0	transitive	BSD-style
+jni_util	1.0.0	transitive	BSD-style
+js	0.6.7	transitive	BSD-style
+json_annotation	4.12.0	transitive	BSD-style
+just_audio	0.9.46	direct main	MIT + ExoPlayer Apache-2.0
+just_audio_platform_interface	4.6.0	transitive	MIT-style
+just_audio_web	0.4.16	transitive	MIT-style
+leak_tracker	11.0.2	transitive	BSD-style
+leak_tracker_flutter_testing	3.0.10	transitive	BSD-style
+leak_tracker_testing	3.0.2	transitive	BSD-style
+lints	6.1.0	transitive	BSD-style
+listen	1.0.1	transitive	BSD-style
+logging	1.3.0	transitive	BSD-style
+lottie	3.8.2	direct main	MIT-style
+matcher	0.12.20	transitive	BSD-style
+material_color_utilities	0.13.0	direct main	Apache-2.0
+material_ui	1.12.0	direct main	BSD-style
+meta	1.19.0	transitive	BSD-style
+mime	2.1.0	transitive	BSD-style
+mobile_scanner	7.5.1	direct main	BSD-style
+nested	1.0.0	transitive	MIT-style
+objective_c	9.6.4	transitive	BSD-style
+octo_image	2.3.0	transitive	MIT-style
+package_config	3.0.0	transitive	BSD-style
+path	1.9.1	transitive	BSD-style
+path_parsing	1.1.0	transitive	MIT-style
+path_provider	2.1.6	direct main	BSD-style
+path_provider_android	2.3.1	transitive	BSD-style
+path_provider_foundation	2.6.0	transitive	BSD-style
+path_provider_linux	2.2.2	transitive	BSD-style
+path_provider_platform_interface	2.1.3	transitive	BSD-style
+path_provider_windows	2.3.0	transitive	BSD-style
+permission_handler	13.1.1	direct main	MIT-style
+permission_handler_android	14.2.1	transitive	MIT-style
+permission_handler_apple	9.7.0	transitive	MIT-style
+permission_handler_html	0.1.5	transitive	MIT-style
+permission_handler_platform_interface	4.5.0	transitive	MIT-style
+permission_handler_windows	0.2.8	transitive	MIT-style
+petitparser	7.3.0	transitive	MIT-style
+platform	3.2.0	transitive	BSD-style
+plugin_platform_interface	2.1.8	transitive	BSD-style
+posix	6.5.4	transitive	MIT-style
+provider	6.1.5+1	transitive	MIT-style
+pub_semver	2.2.1	transitive	BSD-style
+record_use	1.1.1	transitive	BSD-style
+riverpod	2.6.1	transitive	MIT-style
+rxdart	0.28.0	transitive	Apache-2.0
+shared_preferences	2.5.6	direct main	BSD-style
+shared_preferences_android	2.5.5	transitive	BSD-style
+shared_preferences_foundation	2.6.2	transitive	BSD-style
+shared_preferences_linux	2.4.1	transitive	BSD-style
+shared_preferences_platform_interface	2.4.2	transitive	BSD-style
+shared_preferences_web	2.4.3	transitive	BSD-style
+shared_preferences_windows	2.4.1	transitive	BSD-style
+sky_engine	0.0.0	transitive	Flutter engine composite notices
+source_span	1.10.2	transitive	BSD-style
+sqflite	2.4.6	transitive	BSD-style
+sqflite_android	2.4.6	transitive	BSD-style
+sqflite_common	2.5.17	transitive	BSD-style
+sqflite_darwin	2.4.6	transitive	BSD-style
+sqflite_platform_interface	2.4.4	transitive	BSD-style
+stack_trace	1.12.2	transitive	BSD-style
+state_notifier	1.0.0	transitive	MIT-style
+stream_channel	2.1.4	transitive	BSD-style
+string_scanner	1.4.1	transitive	BSD-style
+synchronized	3.6.1+1	transitive	MIT-style
+term_glyph	1.2.2	transitive	BSD-style
+test_api	0.7.14	transitive	BSD-style
+typed_data	1.4.0	transitive	BSD-style
+url_launcher	6.3.3	transitive	BSD-style
+url_launcher_android	6.3.35	transitive	BSD-style
+url_launcher_ios	6.4.2	transitive	BSD-style
+url_launcher_linux	3.2.3	transitive	BSD-style
+url_launcher_macos	3.2.6	transitive	BSD-style
+url_launcher_platform_interface	2.3.2	transitive	BSD-style
+url_launcher_web	2.4.3	transitive	BSD-style
+url_launcher_windows	3.1.7	transitive	BSD-style
+uuid	4.6.0	transitive	MIT-style
+vector_graphics	1.3.2	transitive	BSD-style
+vector_graphics_codec	1.2.0	transitive	BSD-style
+vector_graphics_compiler	1.3.4	transitive	BSD-style
+vector_math	2.4.3	transitive	BSD-style
+video_player	2.14.1	direct main	BSD-style
+video_player_android	2.13.0	transitive	BSD-style
+video_player_avfoundation	2.12.6	transitive	BSD-style
+video_player_platform_interface	6.9.0	transitive	BSD-style
+video_player_web	2.4.0	transitive	BSD-style
+vm_service	15.4.0	transitive	BSD-style
+web	1.1.2	transitive	BSD-style
+win32	5.15.0	transitive	BSD-style
+window_to_front	1.0.0	transitive	MIT-style
+xdg_directories	1.1.0	transitive	BSD-style
+xml	6.6.1	transitive	MIT-style
+yaml	3.1.4	transitive	MIT-style

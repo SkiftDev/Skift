@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" role="img" aria-label="Redeem Promo Code">
+  <defs>
+    <radialGradient id="lr-shadow" cx="32.5" cy="54.2" r="22" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.34"/>
+      <stop offset="68%" stop-color="#000000" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lr-extrude" x1="8" y1="20" x2="56" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E59C18"/>
+      <stop offset="42%" stop-color="#A65A04"/>
+      <stop offset="78%" stop-color="#6B3401"/>
+      <stop offset="100%" stop-color="#B86B08"/>
+    </linearGradient>
+    <linearGradient id="lr-ticket-face" x1="10" y1="14" x2="54" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF9D6"/>
+      <stop offset="28%" stop-color="#FFD966"/>
+      <stop offset="68%" stop-color="#F29F14"/>
+      <stop offset="100%" stop-color="#C96F04"/>
+    </linearGradient>
+    <linearGradient id="lr-stub-face" x1="40" y1="15" x2="56" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE696"/>
+      <stop offset="55%" stop-color="#E89310"/>
+      <stop offset="100%" stop-color="#B56003"/>
+    </linearGradient>
+    <linearGradient id="lr-rim-shine" x1="10" y1="14" x2="54" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="45%" stop-color="#FFEBA0" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#FFF2B8" stop-opacity="0.6"/>
+    </linearGradient>
+    <linearGradient id="lr-gem" x1="19" y1="21" x2="35" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF4FF"/>
+      <stop offset="38%" stop-color="#EAB8FF"/>
+      <stop offset="78%" stop-color="#BA6DF5"/>
+      <stop offset="100%" stop-color="#7B35B8"/>
+    </linearGradient>
+    <linearGradient id="lr-gem-facet" x1="20" y1="21" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#EAB8FF" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="lr-top-gloss" cx="20" cy="18" r="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.58"/>
+      <stop offset="58%" stop-color="#FFF3C2" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <ellipse cx="32.5" cy="54.2" rx="22.5" ry="3.8" fill="url(#lr-shadow)"/>
+
+  <g transform="rotate(-7 32 32)">
+    <path d="M9.5 18.0C9.5 15.2 11.7 13.0 14.5 13.0H49.5C52.3 13.0 54.5 15.2 54.5 18.0V24.6C51.6 25.0 49.4 27.5 49.4 30.5C49.4 33.5 51.6 36.0 54.5 36.4V43.0C54.5 45.8 52.3 48.0 49.5 48.0H14.5C11.7 48.0 9.5 45.8 9.5 43.0V36.4C12.4 36.0 14.6 33.5 14.6 30.5C14.6 27.5 12.4 25.0 9.5 24.6V18.0Z" transform="translate(1.8 3.6)" fill="url(#lr-extrude)"/>
+
+    <path d="M9.5 18.0C9.5 15.2 11.7 13.0 14.5 13.0H49.5C52.3 13.0 54.5 15.2 54.5 18.0V24.6C51.6 25.0 49.4 27.5 49.4 30.5C49.4 33.5 51.6 36.0 54.5 36.4V43.0C54.5 45.8 52.3 48.0 49.5 48.0H14.5C11.7 48.0 9.5 45.8 9.5 43.0V36.4C12.4 36.0 14.6 33.5 14.6 30.5C14.6 27.5 12.4 25.0 9.5 24.6V18.0Z" fill="url(#lr-ticket-face)"/>
+
+    <path d="M40.2 13.0H49.5C52.3 13.0 54.5 15.2 54.5 18.0V24.6C51.6 25.0 49.4 27.5 49.4 30.5C49.4 33.5 51.6 36.0 54.5 36.4V43.0C54.5 45.8 52.3 48.0 49.5 48.0H40.2V13.0Z" fill="url(#lr-stub-face)" fill-opacity="0.72"/>
+
+    <path d="M12.0 16.5L36.5 13.0L44.5 13.0L16.5 44.5L9.5 42.5V36.4C12.4 36.0 14.6 33.5 14.6 30.5C14.6 27.5 12.4 25.0 9.5 24.6V18.0Z" fill="#FFFFFF" fill-opacity="0.16"/>
+    <circle cx="20" cy="18" r="22" fill="url(#lr-top-gloss)"/>
+
+    <path d="M9.5 18.0C9.5 15.2 11.7 13.0 14.5 13.0H49.5C52.3 13.0 54.5 15.2 54.5 18.0V24.6C51.6 25.0 49.4 27.5 49.4 30.5C49.4 33.5 51.6 36.0 54.5 36.4V43.0C54.5 45.8 52.3 48.0 49.5 48.0H14.5C11.7 48.0 9.5 45.8 9.5 43.0V36.4C12.4 36.0 14.6 33.5 14.6 30.5C14.6 27.5 12.4 25.0 9.5 24.6V18.0Z" stroke="url(#lr-rim-shine)" stroke-width="1.35" stroke-linejoin="round"/>
+
+    <circle cx="40.2" cy="19.0" r="1.45" fill="#7D3D02" fill-opacity="0.46"/>
+    <circle cx="40.2" cy="24.7" r="1.45" fill="#7D3D02" fill-opacity="0.46"/>
+    <circle cx="40.2" cy="30.5" r="1.45" fill="#7D3D02" fill-opacity="0.46"/>
+    <circle cx="40.2" cy="36.3" r="1.45" fill="#7D3D02" fill-opacity="0.46"/>
+    <circle cx="40.2" cy="42.0" r="1.45" fill="#7D3D02" fill-opacity="0.46"/>
+
+    <path d="M26.8 20.6L29.6 27.7L36.7 30.5L29.6 33.3L26.8 40.4L24.0 33.3L16.9 30.5L24.0 27.7L26.8 20.6Z" transform="translate(1.2 1.7)" fill="#6C3000" fill-opacity="0.44"/>
+    <path d="M26.8 20.6L29.6 27.7L36.7 30.5L29.6 33.3L26.8 40.4L24.0 33.3L16.9 30.5L24.0 27.7L26.8 20.6Z" fill="url(#lr-gem)" stroke="#FFF7FF" stroke-opacity="0.78" stroke-width="0.9" stroke-linejoin="round"/>
+    <path d="M26.8 21.4L29.1 27.8L26.8 30.5L24.5 27.8L26.8 21.4Z" fill="url(#lr-gem-facet)"/>
+
+    <path d="M45.2 26.2H47.8M45.2 30.5H47.2M45.2 34.8H47.8" stroke="#FFF4C8" stroke-opacity="0.72" stroke-width="1.65" stroke-linecap="round"/>
+  </g>
+
+  <path d="M13.4 12.2L14.3 14.9L17.0 15.8L14.3 16.7L13.4 19.4L12.5 16.7L9.8 15.8L12.5 14.9L13.4 12.2Z" fill="#FFFFFF" fill-opacity="0.95"/>
+</svg>

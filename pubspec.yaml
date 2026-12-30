@@ -1,0 +1,107 @@
+name: skift_app
+description: >-
+  Skift native mobile application for Android and iOS — multi-source streaming
+  (YouTube Music, SoundCloud, Lossless FLAC), global Live Radio, synced lyrics,
+  AutoEQ calibration, and Sound Studio controls backed by Skift Web.
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+  flutter: '>=3.24.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  material_color_utilities: ^0.13.0
+  cupertino_icons: ^1.0.8
+  cupertino_ui: ^1.0.0
+
+  # State management & routing
+  flutter_riverpod: ^2.6.1
+  go_router: ^14.6.2
+
+  # Networking & serialization
+  dio: ^5.7.0
+  cached_network_image: ^3.4.1
+
+  # Native audio playback & lockscreen controls (Android + iOS)
+  just_audio: ^0.9.42
+  audio_service: ^0.18.15
+  audio_session: ^0.1.21
+
+  # Local storage & secure credentials
+  shared_preferences: ^2.3.3
+  flutter_secure_storage: ^9.2.2
+
+  # UI & iconography
+  google_fonts: ^6.2.1
+  flutter_svg: ^2.0.16
+
+  # Real-time multi-device preview inside IDE (iPhone / Android frames on Windows)
+  device_preview: ^1.2.0
+  path_provider: ^2.1.6
+  file_selector: ^1.1.0
+  permission_handler: ^13.1.1
+  crypto: ^3.0.8
+  flutter_web_auth_2: ^6.1.0
+  video_player: ^2.14.1
+  lottie: ^3.8.2
+  mobile_scanner: ^7.5.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+dependency_overrides:
+  audio_service:
+    path: packages/audio_service
+  just_audio:
+    path: packages/just_audio
+
+flutter:
+  uses-material-design: true
+
+  shaders:
+    - shaders/ink_morph_dissolve.frag
+    - shaders/boombox_metal.frag
+    - shaders/boombox_driver.frag
+
+  assets:
+    - assets/animations/
+    - assets/boombox/
+    - assets/avatars/
+    - assets/brand/
+    - assets/icons/
+    - assets/icons/fx/
+    - assets/illustrations/
+    - assets/illustrations/applex_categories/
+    - assets/illustrations/genre_characters/
+    - assets/illustrations/vinyl_designs/
+    - assets/ncs_webgl/
+    - assets/autoeq/
+    - assets/licenses/
+    - NOTICE
+    - THIRD_PARTY_NOTICES.md
+    - assets/fonts/bricolagegrotesque/OFL.txt
+    - assets/fonts/plusjakartasans/OFL.txt
+    - assets/fonts/ndot/OFL.txt
+    - assets/fonts/urbanist/OFL.txt
+
+  fonts:
+    - family: NDot
+      fonts:
+        - asset: assets/fonts/ndot/NDot47.otf
+    - family: BricolageGrotesque
+      fonts:
+        - asset: assets/fonts/bricolagegrotesque/BricolageGrotesque.ttf
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/plusjakartasans/PlusJakartaSans.ttf
+    - family: Urbanist
+      fonts:
+        - asset: assets/fonts/urbanist/Urbanist.ttf
+        - asset: assets/fonts/urbanist/Urbanist-Italic.ttf
+          style: italic

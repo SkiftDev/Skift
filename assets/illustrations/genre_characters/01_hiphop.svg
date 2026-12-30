@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480" width="400" height="480">
+  <defs>
+    <linearGradient id="g1_hand" x1="10%" y1="5%" x2="90%" y2="95%">
+      <stop offset="0%" stop-color="#FFD1EA"/>
+      <stop offset="50%" stop-color="#FF8AC2"/>
+      <stop offset="100%" stop-color="#E64997"/>
+    </linearGradient>
+    <linearGradient id="g1_sleeve" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C8B6FF"/>
+      <stop offset="55%" stop-color="#7B6FFF"/>
+      <stop offset="100%" stop-color="#2EE59D"/>
+    </linearGradient>
+    <linearGradient id="g1_jacket" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2AF598"/>
+      <stop offset="100%" stop-color="#00A36C"/>
+    </linearGradient>
+    <linearGradient id="g1_pants" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop offset="0%" stop-color="#3A4BFF"/>
+      <stop offset="55%" stop-color="#2025B8"/>
+      <stop offset="100%" stop-color="#11136E"/>
+    </linearGradient>
+    <linearGradient id="g1_pants_hi" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6175FF"/>
+      <stop offset="100%" stop-color="#242DC9"/>
+    </linearGradient>
+    <linearGradient id="g1_red" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF4B3E"/>
+      <stop offset="100%" stop-color="#C81912"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Crisp grounded cast shadow -->
+  <path d="M188 434 C216 426, 256 428, 272 438 C278 444, 256 452, 222 452 C192 452, 174 442, 188 434 Z" fill="#0C0E14"/>
+
+  <!-- Back hair sweep -->
+  <path d="M148 164 C122 166, 98 184, 88 206 C108 210, 134 202, 154 188 Z" fill="#0C0E14"/>
+
+  <!-- Extended right arm sweeping horizontally out-right -->
+  <path d="M206 196 C242 186, 280 190, 312 204 C320 210, 318 228, 302 232 C268 236, 234 230, 200 222 Z" fill="url(#g1_sleeve)"/>
+  <!-- Expressive splayed right hand -->
+  <path d="M304 202 C318 190, 336 188, 342 196 C346 202, 334 210, 324 212 C340 210, 354 215, 354 223 C354 230, 338 230, 324 226 C338 233, 346 242, 338 248 C330 253, 316 243, 304 232 C296 226, 296 210, 304 202 Z" fill="url(#g1_hand)"/>
+
+  <!-- Back leg folded sharply & kicking right -->
+  <path d="M184 260 C216 248, 248 264, 258 292 C262 308, 254 324, 238 330 L220 306 C214 294, 198 286, 178 286 Z" fill="#11136E"/>
+  <!-- Mid-air sleek kicking sneaker -->
+  <g transform="translate(242,324) rotate(48)">
+    <path d="M-10 -8 C10 -18, 42 -14, 56 2 C62 10, 54 24, 36 24 L-14 18 C-20 12, -18 -2, -10 -8 Z" fill="#FFFFFF"/>
+    <path d="M-14 13 L52 17 C50 24, 32 28, 12 26 L-14 20 Z" fill="url(#g1_red)"/>
+    <path d="M6 -8 L15 6 M18 -6 L25 7 M29 -3 L35 9" stroke="#0C0E14" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M-12 12 L52 16" stroke="#0C0E14" stroke-width="1.6"/>
+  </g>
+
+  <!-- Main front folded baggy pants (sharp S-curve fold) -->
+  <path d="M164 252 C122 262, 88 294, 96 334 C104 366, 152 384, 184 404 L212 374 C182 356, 154 338, 152 322 C150 306, 186 294, 224 278 C236 270, 228 242, 204 244 Z" fill="url(#g1_pants)"/>
+  <path d="M164 252 C192 244, 220 246, 228 262 C218 278, 178 292, 144 310 C136 288, 144 262, 164 252 Z" fill="url(#g1_pants_hi)"/>
+  <path d="M138 332 C154 340, 174 352, 194 366" fill="none" stroke="#0C0E14" stroke-width="2.5" stroke-linecap="round" opacity="0.4"/>
+
+  <!-- Fiery red ankle sock cuff -->
+  <path d="M180 398 L208 370 L226 394 L200 420 Z" fill="url(#g1_red)"/>
+
+  <!-- Planted foreground sleek sneaker -->
+  <path d="M196 418 C206 402, 232 396, 252 410 C266 420, 268 436, 248 442 L196 440 C186 436, 188 426, 196 418 Z" fill="#FFFFFF"/>
+  <path d="M192 434 L260 435 C258 442, 240 446, 218 446 L194 442 Z" fill="#0C0E14"/>
+  <path d="M214 408 L223 422 M226 408 L233 422 M238 410 L243 422" stroke="#0C0E14" stroke-width="2.2" stroke-linecap="round"/>
+
+  <!-- Tapered dynamic emerald jacket torso -->
+  <path d="M154 180 C176 164, 214 166, 228 192 C236 212, 226 244, 206 258 C184 268, 158 258, 150 234 C144 214, 144 192, 154 180 Z" fill="url(#g1_jacket)"/>
+  <path d="M170 214 C188 228, 212 232, 228 222 C222 242, 208 256, 188 260 C172 248, 166 232, 170 214 Z" fill="#048052" opacity="0.5"/>
+
+  <!-- Tiny expressive head & cap tucked by shoulder -->
+  <circle cx="144" cy="176" r="15.5" fill="#FF92C2"/>
+  <path d="M144 172 L159 170 C161 174, 159 178, 153 179 L144 178 Z" fill="#0C0E14"/>
+  <path d="M122 170 C128 152, 152 148, 162 162 L170 168 C152 164, 134 166, 118 174 Z" fill="#05A66B"/>
+  <path d="M124 168 C138 162, 152 160, 162 163" fill="none" stroke="#0C0E14" stroke-width="2.2"/>
+
+  <!-- HUGE billowing lavender-to-mint foreshortened sleeve rising to top-left -->
+  <path d="M188 188 C208 162, 238 124, 232 90 C226 62, 194 56, 172 78 C156 96, 162 134, 156 172 C162 188, 178 196, 188 188 Z" fill="url(#g1_sleeve)"/>
+  <path d="M180 86 C198 70, 218 76, 220 98 C222 120, 198 150, 184 172" fill="none" stroke="#E2DAFF" stroke-width="3.5" stroke-linecap="round" opacity="0.55"/>
+
+  <!-- ICONIC SCULPTURAL FORESHORTENED PINK HAND (clean editorial fingers) -->
+  <g>
+    <!-- Sculpted wrist & palm mass -->
+    <path d="M142 78 C160 54, 198 48, 216 68 C230 84, 222 114, 196 126 C170 138, 134 130, 128 108 C124 96, 132 88, 142 78 Z" fill="url(#g1_hand)"/>
+    <!-- Index finger reaching foreshortened left -->
+    <path d="M146 74 C128 66, 108 72, 108 86 C108 98, 126 102, 146 96 Z" fill="#FFA8D4"/>
+    <!-- Middle finger arcing top-left -->
+    <path d="M158 64 C146 48, 158 36, 174 44 C186 50, 188 66, 178 76 Z" fill="#FFC4E3"/>
+    <!-- Ring finger arcing top-right -->
+    <path d="M182 54 C186 40, 206 42, 212 58 C216 68, 208 82, 194 84 Z" fill="#FFB0D9"/>
+    <!-- Thumb sweeping cleanly bottom-left -->
+    <path d="M150 116 C128 124, 114 114, 116 102 C118 92, 136 94, 154 104 Z" fill="#FF84BE"/>
+    <!-- Crisp minimal editorial fold lines -->
+    <path d="M126 84 C140 80, 156 84, 166 94 M162 64 C174 64, 186 70, 192 82 M128 110 C138 108, 148 110, 156 114" fill="none" stroke="#0C0E14" stroke-width="2.4" stroke-linecap="round"/>
+    <!-- Fingernail highlight ovals -->
+    <ellipse cx="118" cy="84" rx="5" ry="3.5" fill="#FFE6F2"/>
+    <ellipse cx="164" cy="48" rx="5" ry="3.5" transform="rotate(-24 164 48)" fill="#FFE6F2"/>
+    <ellipse cx="198" cy="52" rx="5" ry="3.5" transform="rotate(20 198 52)" fill="#FFE6F2"/>
+  </g>
+</svg>

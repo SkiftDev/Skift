@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Skift Mobile — Live UI Preview">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Skift">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png"/>
+  <title>Skift — Live Mobile Preview</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #0B0A0E;
+      color: #F4EFF7;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
+      overflow: hidden;
+    }
+    #skift-loader {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: #0B0A0E;
+      z-index: 9999;
+      padding: 24px;
+      text-align: center;
+    }
+    .skift-pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid #2A2732;
+      background: #18171D;
+      color: #DDB7F9;
+      font-size: 12px;
+      letter-spacing: 1px;
+      font-weight: 700;
+    }
+    #skift-status {
+      color: #9C94A6;
+      font-size: 13px;
+      max-width: 420px;
+    }
+    #skift-err {
+      display: none;
+      margin-top: 8px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #241922;
+      border: 1px solid #E57A96;
+      color: #F4CED8;
+      font-size: 12px;
+      max-width: 520px;
+      white-space: pre-wrap;
+      text-align: left;
+    }
+  </style>
+</head>
+<body>
+  <div id="skift-loader">
+    <div class="skift-pill">SKIFT LIVE PREVIEW</div>
+    <div id="skift-status">Loading local Flutter engine...</div>
+    <pre id="skift-err"></pre>
+  </div>
+
+  <script>
+    (function () {
+      var errBox = document.getElementById('skift-err');
+      var statusEl = document.getElementById('skift-status');
+      function showError(msg) {
+        if (!errBox) return;
+        errBox.style.display = 'block';
+        errBox.textContent += String(msg) + '\n';
+        if (statusEl) statusEl.textContent = 'Preview hit a runtime error:';
+      }
+      window.addEventListener('error', function (e) {
+        showError('Error: ' + (e.message || e.error || 'unknown'));
+      });
+      window.addEventListener('unhandledrejection', function (e) {
+        showError('Promise rejected: ' + (e.reason && e.reason.message ? e.reason.message : e.reason));
+      });
+      function hideLoader() {
+        var loader = document.getElementById('skift-loader');
+        if (loader) loader.remove();
+      }
+      window.addEventListener('flutter-first-frame', hideLoader);
+      var obs = new MutationObserver(function () {
+        if (document.querySelector('flutter-view') || document.querySelector('flt-glass-pane')) {
+          setTimeout(hideLoader, 150);
+          obs.disconnect();
+        }
+      });
+      obs.observe(document.documentElement, { childList: true, subtree: true });
+    })();
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

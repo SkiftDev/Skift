@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480" width="400" height="480">
+  <defs>
+    <linearGradient id="g3_skin" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE473"/>
+      <stop offset="65%" stop-color="#FFB703"/>
+      <stop offset="100%" stop-color="#F48C06"/>
+    </linearGradient>
+    <linearGradient id="g3_skirt" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#FF3B30"/>
+      <stop offset="65%" stop-color="#D91E18"/>
+      <stop offset="100%" stop-color="#8F0E0E"/>
+    </linearGradient>
+    <linearGradient id="g3_tri" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38F9D7"/>
+      <stop offset="100%" stop-color="#4361EE"/>
+    </linearGradient>
+    <linearGradient id="g3_shoe" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF7B29"/>
+      <stop offset="100%" stop-color="#D9381E"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Crisp dark ground shadows -->
+  <ellipse cx="178" cy="436" rx="44" ry="12" fill="#0C0E14"/>
+  <ellipse cx="274" cy="368" rx="28" ry="8" fill="#0C0E14" opacity="0.9"/>
+
+  <!-- Delicate chime spark near triangle -->
+  <path d="M84 152 C74 166, 74 184, 84 198" fill="none" stroke="#38F9D7" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="94" cy="134" r="4.5" fill="#FFE473"/>
+
+  <!-- Playful swirling black braided ponytail -->
+  <path d="M236 130 C258 130, 272 150, 290 144 C302 140, 300 122, 286 122 C274 122, 270 134, 256 138 C246 140, 238 136, 234 132 Z" fill="#0C0E14"/>
+  <circle cx="294" cy="134" r="7.5" fill="#0C0E14"/>
+  <circle cx="280" cy="144" r="6.5" fill="#0C0E14"/>
+
+  <!-- Back curved golden dancing leg kicking out-right -->
+  <path d="M214 270 C246 280, 270 306, 276 342 L248 350 C240 322, 220 302, 196 292 Z" fill="url(#g3_skin)"/>
+  <!-- Back chunky orange heel sandal -->
+  <path d="M242 346 C256 338, 280 340, 294 352 C298 358, 290 368, 272 368 L240 364 C234 358, 236 350, 242 346 Z" fill="url(#g3_shoe)"/>
+  <path d="M250 346 C262 342, 276 344, 284 352" fill="none" stroke="#FFE473" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Front graceful S-curved golden leg stepping firmly -->
+  <path d="M180 282 C170 324, 168 366, 164 408 L194 412 C202 368, 214 324, 224 278 Z" fill="url(#g3_skin)"/>
+  <!-- Chunky sculpted orange wedged sandal -->
+  <path d="M144 416 C160 398, 196 398, 210 414 C216 424, 204 438, 178 438 L144 434 C136 428, 138 422, 144 416 Z" fill="url(#g3_shoe)"/>
+  <path d="M154 414 C168 408, 190 408, 202 416 M146 430 L206 432" fill="none" stroke="#0C0E14" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M158 412 C172 406, 188 406, 198 412" fill="none" stroke="#FFE473" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Dark dramatic underside of swirling skirt -->
+  <path d="M124 294 C162 314, 232 310, 274 280 C260 262, 238 256, 200 262 C164 268, 138 278, 124 294 Z" fill="#0C0E14"/>
+
+  <!-- Sweeping twirling diagonal flared crimson skirt -->
+  <path d="M182 214 C200 210, 224 210, 238 220 C262 238, 278 262, 276 282 C232 298, 162 304, 122 292 C128 264, 152 234, 182 214 Z" fill="url(#g3_skirt)"/>
+  <path d="M186 220 C202 238, 206 266, 196 294 C220 294, 248 288, 268 278 C262 254, 246 232, 226 220 Z" fill="#FF595E" opacity="0.55"/>
+
+  <!-- Slender S-curved waist & cropped red bandeau top -->
+  <path d="M190 150 C206 142, 232 148, 240 166 C246 184, 242 204, 234 218 L184 218 C184 198, 182 168, 190 150 Z" fill="url(#g3_skin)"/>
+  <path d="M184 166 C202 160, 228 162, 242 172 L238 196 C222 190, 198 190, 182 196 Z" fill="#E62429"/>
+
+  <!-- Left graceful curved arm holding metallic triangle -->
+  <path d="M192 158 C164 148, 138 144, 120 152 C110 158, 112 172, 126 174 C146 176, 168 176, 190 180 Z" fill="url(#g3_skin)"/>
+  <!-- Hand pinching top of triangle -->
+  <circle cx="118" cy="160" r="8.5" fill="#FFE473"/>
+
+  <!-- Metallic cyan-mint musical triangle -->
+  <path d="M118 164 L94 214 L152 214 L124 168" fill="none" stroke="url(#g3_tri)" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M118 164 L94 214" fill="none" stroke="#B8FFF4" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Right sweeping arm tapping triangle with striker -->
+  <path d="M236 168 C256 186, 250 208, 222 214 C196 220, 174 212, 158 202 L162 188 C186 196, 208 198, 222 190 C228 186, 226 176, 218 170 Z" fill="#FFB703"/>
+  <circle cx="158" cy="196" r="8.5" fill="#FFE473"/>
+  <line x1="158" y1="196" x2="128" y2="206" stroke="#2AF598" stroke-width="4.5" stroke-linecap="round"/>
+
+  <!-- Tiny expressive head & vibrant green domed cap -->
+  <circle cx="216" cy="124" r="16" fill="url(#g3_skin)"/>
+  <path d="M204 126 C206 130, 212 131, 215 128" fill="none" stroke="#0C0E14" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="207" cy="121" r="2" fill="#0C0E14"/>
+  <path d="M196 116 C200 96, 232 94, 240 114 C228 116, 210 118, 196 116 Z" fill="#18C97E"/>
+  <path d="M202 112 C214 106, 226 106, 236 112" fill="none" stroke="#FFE473" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

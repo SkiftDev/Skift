@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" role="img" aria-label="Bank Transfer">
+  <defs>
+    <linearGradient id="bank-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7B5CFF"/>
+      <stop offset="52%" stop-color="#5B3BE8"/>
+      <stop offset="100%" stop-color="#3B23B5"/>
+    </linearGradient>
+    <linearGradient id="bank-roof" x1="32" y1="12" x2="32" y2="27" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E7E0FF"/>
+    </linearGradient>
+    <linearGradient id="bank-pillar" x1="0" y1="27" x2="0" y2="45" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D7CEFF"/>
+    </linearGradient>
+    <linearGradient id="bank-coin" x1="42" y1="39" x2="56" y2="55" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE66D"/>
+      <stop offset="100%" stop-color="#F5B700"/>
+    </linearGradient>
+  </defs>
+  <!-- Crisp rounded architectural badge -->
+  <rect x="1.5" y="1.5" width="61" height="61" rx="16" fill="url(#bank-bg)" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.5"/>
+  <rect x="3" y="3" width="58" height="58" rx="14.5" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1"/>
+  <!-- Soft skylight aura behind temple pediment -->
+  <circle cx="32" cy="24" r="18" fill="#FFFFFF" fill-opacity="0.09"/>
+  <!-- Classical pediment roof -->
+  <path d="M31.05 12.45C31.63 12.11 32.37 12.11 32.95 12.45L50.15 22.35C51.02 22.85 50.67 24.2 49.66 24.2H14.34C13.33 24.2 12.98 22.85 13.85 22.35L31.05 12.45Z" fill="url(#bank-roof)"/>
+  <circle cx="32" cy="19.1" r="2.1" fill="#5B3BE8" fill-opacity="0.72"/>
+  <!-- Entablature frieze beam -->
+  <rect x="13.5" y="25.4" width="37" height="3.2" rx="1.4" fill="#FFFFFF" fill-opacity="0.92"/>
+  <!-- Three fluted architectural pillars -->
+  <rect x="17.2" y="29.8" width="5.2" height="15.2" rx="1.4" fill="url(#bank-pillar)"/>
+  <rect x="29.4" y="29.8" width="5.2" height="15.2" rx="1.4" fill="url(#bank-pillar)"/>
+  <rect x="41.6" y="29.8" width="5.2" height="15.2" rx="1.4" fill="url(#bank-pillar)"/>
+  <!-- Subtle inner column fluting highlights -->
+  <path d="M19.8 31.6V43.2M32 31.6V43.2M44.2 31.6V43.2" stroke="#5B3BE8" stroke-opacity="0.22" stroke-width="1.2" stroke-linecap="round"/>
+  <!-- Stepped plinth base -->
+  <rect x="13.5" y="46.2" width="37" height="3.1" rx="1.35" fill="#FFFFFF" fill-opacity="0.9"/>
+  <rect x="11" y="50.2" width="42" height="3.5" rx="1.75" fill="#FFFFFF"/>
+  <!-- Instant transfer coin emblem -->
+  <circle cx="49" cy="47.5" r="8.2" fill="url(#bank-coin)" stroke="#3B23B5" stroke-width="1.8"/>
+  <path d="M46.5 45.8H51.4M51.4 45.8L49.7 44.1M51.4 45.8L49.7 47.5M51.5 49.4H46.6M46.6 49.4L48.3 47.7M46.6 49.4L48.3 51.1" stroke="#1E1450" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

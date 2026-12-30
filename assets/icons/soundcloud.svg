@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none" role="img" aria-label="SoundCloud">
+  <circle cx="24" cy="24" r="23" fill="#FF5500" />
+  <rect x="10" y="25" width="2.5" height="6.5" rx="1.25" fill="#FFFFFF" />
+  <rect x="14" y="22" width="2.5" height="9.5" rx="1.25" fill="#FFFFFF" />
+  <rect x="18" y="19.5" width="2.5" height="12" rx="1.25" fill="#FFFFFF" />
+  <rect x="22" y="21" width="2.5" height="10.5" rx="1.25" fill="#FFFFFF" />
+  <path d="M 26 31.5 L 34.8 31.5 A 4.4 4.4 0 0 0 35.1 22.8 A 6.6 6.6 0 0 0 26 17.6 Z" fill="#FFFFFF" />
+</svg>

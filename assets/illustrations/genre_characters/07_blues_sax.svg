@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480" width="400" height="480">
+  <defs>
+    <linearGradient id="g7_suit" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3E5BFF"/>
+      <stop offset="65%" stop-color="#2032D4"/>
+      <stop offset="100%" stop-color="#111A82"/>
+    </linearGradient>
+    <linearGradient id="g7_suit_hi" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7088FF"/>
+      <stop offset="100%" stop-color="#2B42EB"/>
+    </linearGradient>
+    <linearGradient id="g7_sax" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE873"/>
+      <stop offset="55%" stop-color="#FFBE0B"/>
+      <stop offset="100%" stop-color="#2AF598"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Crisp dark ground shadows -->
+  <ellipse cx="136" cy="436" rx="46" ry="12" fill="#0C0E14"/>
+  <ellipse cx="294" cy="368" rx="28" ry="8" fill="#0C0E14"/>
+
+  <!-- Back groovy kicking right leg -->
+  <path d="M222 254 C264 248, 304 268, 306 314 C308 332, 300 348, 290 356 L262 346 C268 320, 258 296, 224 286 Z" fill="#111A82"/>
+  <path d="M262 344 C276 336, 304 340, 316 354 C320 362, 310 372, 292 372 L258 366 C252 358, 254 350, 262 344 Z" fill="#FFFFFF"/>
+  <path d="M258 362 L314 364 M276 346 L284 356" stroke="#0C0E14" stroke-width="2.4" stroke-linecap="round"/>
+
+  <!-- Sweeping oversized blue bell-bottom front leg -->
+  <path d="M204 252 C164 268, 134 300, 126 348 C122 368, 128 386, 146 392 L202 384 C202 350, 218 318, 246 286 C254 270, 232 246, 204 252 Z" fill="url(#g7_suit)"/>
+  <path d="M196 268 C168 288, 148 320, 142 358 C154 366, 174 366, 188 358 C192 324, 208 294, 228 274 Z" fill="url(#g7_suit_hi)" opacity="0.5"/>
+
+  <!-- MASSIVE FORESHORTENED FOREGROUND WHITE CHUNKY BOOT -->
+  <g transform="translate(148,402) rotate(10)">
+    <path d="M-24 -38 C-8 -46, 18 -44, 26 -24 C34 -4, 38 18, 26 32 C12 44, -22 44, -36 30 C-48 16, -40 -24, -24 -38 Z" fill="#FFFFFF"/>
+    <path d="M-38 24 C-22 38, 12 38, 28 26 C32 34, 16 44, -8 44 C-28 44, -44 34, -38 24 Z" fill="#0C0E14"/>
+    <path d="M-12 -16 L12 -14 M-14 -4 L14 -2 M-14 8 L14 10" stroke="#0C0E14" stroke-width="2.4" stroke-linecap="round"/>
+  </g>
+
+  <!-- Sculptural arched jazz jacket torso (sleek curved hunch, NOT a sphere!) -->
+  <path d="M108 206 C110 156, 164 126, 224 134 C258 138, 276 164, 266 196 C256 226, 246 254, 226 270 C194 278, 176 260, 172 232 C148 246, 114 236, 108 206 Z" fill="url(#g7_suit)"/>
+  <!-- Broad curved shoulder-to-elbow highlight ridge -->
+  <path d="M118 204 C126 162, 172 138, 220 144 C194 162, 166 178, 146 212 C134 218, 122 214, 118 204 Z" fill="url(#g7_suit_hi)" opacity="0.65"/>
+
+  <!-- Tiny dark soulful head leaned into mouthpiece -->
+  <circle cx="242" cy="140" r="15" fill="#0C0E14"/>
+  <path d="M242 128 C252 128, 258 136, 256 146 C254 152, 246 156, 240 154 Z" fill="#FFB703"/>
+  <path d="M248 138 L254 138" stroke="#0C0E14" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Gleaming Golden-to-Mint Saxophone cradled prominently -->
+  <g transform="translate(216,208) rotate(24)">
+    <path d="M8 -68 C20 -74, 34 -68, 38 -56" fill="none" stroke="#0C0E14" stroke-width="6" stroke-linecap="round"/>
+    <path d="M10 -64 L-10 26 C-16 52, 4 72, 28 66 C48 60, 56 38, 50 16 L66 4 L26 -4 L26 24 C26 34, 18 40, 10 36 C4 32, 6 20, 10 4 L26 -60 Z" fill="url(#g7_sax)"/>
+    <ellipse cx="46" cy="0" rx="20" ry="8.5" transform="rotate(-14 46 0)" fill="#111A82"/>
+    <circle cx="8" cy="-32" r="4" fill="#FFFFFF"/>
+    <circle cx="4" cy="-16" r="4" fill="#FFFFFF"/>
+    <circle cx="0" cy="0" r="4" fill="#FFFFFF"/>
+    <circle cx="-2" cy="16" r="4" fill="#FFFFFF"/>
+  </g>
+
+  <!-- Sculptural sweeping blue arms & expressive pink hands cradling sax -->
+  <path d="M114 202 C110 236, 146 258, 192 248 L188 220 C160 222, 148 210, 152 192 Z" fill="#2032D4"/>
+  <path d="M180 222 C194 218, 208 224, 206 236 C204 246, 190 248, 178 242 Z" fill="#FF92C2"/>
+  <path d="M254 166 C272 184, 266 206, 236 206 L232 188 C244 186, 248 178, 240 170 Z" fill="#3E5BFF"/>
+  <path d="M218 190 C230 184, 242 188, 242 198 C242 206, 228 208, 218 202 Z" fill="#FF92C2"/>
+</svg>

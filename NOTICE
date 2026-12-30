@@ -1,0 +1,25 @@
+Skift
+Copyright (C) 2026 Skift contributors
+SPDX-License-Identifier: GPL-3.0-only
+
+Skift is free software. You can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free
+Software Foundation, version 3 only.
+
+Skift is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY, without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License
+for more details.
+
+A copy of the license accompanies this program in LICENSE and in
+assets/licenses/GPL-3.0.txt. It is also available at
+https://www.gnu.org/licenses/gpl-3.0.html.
+
+This grant covers Skift's original software and the combined program.
+Individual files and third-party components retain their own licenses
+and copyright notices. See THIRD_PARTY_NOTICES.md for details.
+The software license grants no trademark rights or rights to unrelated
+third-party artwork, recordings, content or online services.
+
+Source repository
+https://github.com/SkiftDev/Skift

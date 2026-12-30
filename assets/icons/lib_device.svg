@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none" role="img" aria-label="Device Files">
+  <circle cx="24" cy="24" r="23" fill="#1FA7CE" />
+  <path d="M14 17.5C14 15.8 15.3 14.5 17 14.5H21.2L23.5 17H31C32.7 17 34 18.3 34 20V30.5C34 32.2 32.7 33.5 31 33.5H17C15.3 33.5 14 32.2 14 30.5V17.5Z" stroke="#FFFFFF" stroke-width="2.3" stroke-linejoin="round" />
+  <path d="M24 21.5V29M24 29L21 26.2M24 29L27 26.2" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

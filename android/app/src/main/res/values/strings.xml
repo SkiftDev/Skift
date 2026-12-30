@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_music_label">Skift Music</string>
+    <string name="widget_music_description">Now Playing card with live artwork and playback controls.</string>
+</resources>

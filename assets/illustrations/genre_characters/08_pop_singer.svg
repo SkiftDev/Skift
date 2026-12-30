@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480" width="400" height="480">
+  <defs>
+    <linearGradient id="g8_blue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4A7DFF"/>
+      <stop offset="100%" stop-color="#1E35E0"/>
+    </linearGradient>
+    <linearGradient id="g8_sash" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2AF598"/>
+      <stop offset="55%" stop-color="#9EF7D2"/>
+      <stop offset="100%" stop-color="#C8B6FF"/>
+    </linearGradient>
+    <linearGradient id="g8_flares" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF5BA"/>
+      <stop offset="65%" stop-color="#FFE066"/>
+      <stop offset="100%" stop-color="#F4B942"/>
+    </linearGradient>
+    <linearGradient id="g8_boot" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#FFD166"/>
+      <stop offset="55%" stop-color="#FF9F1C"/>
+      <stop offset="100%" stop-color="#E85D04"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Crisp heavy dark ground shadows beneath massive platform boots -->
+  <ellipse cx="144" cy="436" rx="64" ry="16" fill="#0C0E14"/>
+  <ellipse cx="272" cy="402" rx="44" ry="11" fill="#0C0E14"/>
+
+  <!-- Right sweeping arm gesturing gracefully out -->
+  <path d="M226 184 C256 200, 286 202, 306 182 C314 172, 304 156, 290 164 C276 172, 258 174, 234 166 Z" fill="url(#g8_blue)"/>
+  <path d="M298 162 C308 148, 326 146, 330 156 C332 162, 322 168, 316 170 C326 170, 334 176, 328 182 C320 188, 306 182, 298 174 Z" fill="#1E35E0"/>
+
+  <!-- Left arm raised high holding golden mic -->
+  <path d="M188 180 C156 170, 140 142, 152 106 C158 90, 178 94, 178 112 C178 132, 184 150, 204 164 Z" fill="url(#g8_blue)"/>
+  <g transform="translate(160,82) rotate(-32)">
+    <rect x="-4" y="4" width="8" height="22" rx="3" fill="#0C0E14"/>
+    <circle cx="0" cy="-2" r="10" fill="#FFE066"/>
+    <path d="M-9 -2 L9 -2" stroke="#E85D04" stroke-width="2.4"/>
+  </g>
+  <circle cx="164" cy="98" r="9.5" fill="#4A7DFF"/>
+
+  <!-- Back yellow wide flared trouser leg -->
+  <path d="M214 246 C248 274, 266 320, 274 366 L224 372 C220 330, 206 296, 188 268 Z" fill="#F4C95D"/>
+  <path d="M234 366 C252 356, 282 358, 296 376 C304 388, 298 402, 276 404 L232 398 C224 388, 226 374, 234 366 Z" fill="url(#g8_boot)"/>
+  <path d="M242 372 C258 368, 276 372, 286 382" fill="none" stroke="#FFF3B0" stroke-width="3.5" stroke-linecap="round" opacity="0.7"/>
+
+  <!-- Front sweeping wide lemon-yellow bell-bottom trouser -->
+  <path d="M174 248 C148 286, 134 334, 118 386 L202 392 C196 340, 202 294, 218 256 Z" fill="url(#g8_flares)"/>
+  <path d="M176 274 C164 308, 156 346, 152 384" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+
+  <!-- ICONIC MASSIVE GLOSSY PLATFORM BOOT FOREGROUND -->
+  <path d="M116 382 C136 352, 182 350, 198 378 C210 398, 208 426, 182 438 C154 450, 108 446, 94 426 C84 410, 98 394, 116 382 Z" fill="url(#g8_boot)"/>
+  <path d="M114 404 C132 388, 166 388, 182 406" fill="none" stroke="#FFF3B0" stroke-width="6" stroke-linecap="round" opacity="0.75"/>
+  <path d="M96 422 C116 440, 162 442, 194 426 C192 440, 166 448, 134 446 C108 444, 94 434, 96 422 Z" fill="#C44900"/>
+
+  <!-- Sculptural cobalt torso -->
+  <path d="M186 164 C204 152, 232 156, 240 178 C246 198, 238 232, 218 254 C196 262, 174 252, 170 228 C166 206, 174 174, 186 164 Z" fill="url(#g8_blue)"/>
+
+  <!-- Flowing organic asymmetrical emerald-to-lavender ruffled wrap tunic (NOT a stiff triangle) -->
+  <path d="M192 172 C214 172, 238 186, 254 214 C264 232, 260 250, 244 256 C228 262, 210 274, 186 286 C174 268, 174 232, 182 198 C184 186, 186 176, 192 172 Z" fill="url(#g8_sash)"/>
+  <path d="M198 188 C216 196, 232 214, 242 238" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+
+  <!-- Sleek chic dark bob hair & expressive teal-lit face looking up-left -->
+  <path d="M198 134 C208 118, 234 120, 242 138 C248 152, 242 168, 224 170 C216 170, 212 166, 210 158 C200 156, 194 146, 198 134 Z" fill="#0C0E14"/>
+  <path d="M198 138 C208 134, 218 140, 216 152 C214 160, 204 162, 198 156 C194 150, 194 142, 198 138 Z" fill="#38F9D7"/>
+  <circle cx="203" cy="145" r="2.1" fill="#0C0E14"/>
+  <path d="M199 151 C202 154, 206 154, 208 151" fill="none" stroke="#0C0E14" stroke-width="2" stroke-linecap="round"/>
+</svg>

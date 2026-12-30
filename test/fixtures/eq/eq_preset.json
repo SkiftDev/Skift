@@ -1,0 +1,153 @@
+[
+  {
+    "name": "Left right correction",
+    "preamp": 0,
+    "parametric": true,
+    "bands": [
+      {
+        "type": 0,
+        "channels": 0,
+        "frequency": 90,
+        "q": 0.800000011920929,
+        "gain": 0,
+        "color": 0
+      },
+      {
+        "type": 1,
+        "channels": 0,
+        "frequency": 10000,
+        "q": 0.6000000238418579,
+        "gain": 1.125,
+        "color": 0
+      },
+      {
+        "type": 2,
+        "channels": 1,
+        "frequency": 105,
+        "q": 0.699999988079071,
+        "gain": -6.799999713897705,
+        "color": -15649895
+      },
+      {
+        "type": 2,
+        "channels": 2,
+        "frequency": 129,
+        "q": 1.3600000143051147,
+        "gain": -3.3999993801116943,
+        "color": -15623885
+      },
+      {
+        "type": 2,
+        "channels": 0,
+        "frequency": 258,
+        "q": 1.3600000143051147,
+        "gain": 0,
+        "color": -6710989,
+        "enabled": false
+      }
+    ]
+  },
+  {
+    "name": "Graphic calibration",
+    "preamp": -12,
+    "parametric": false,
+    "bands": [
+      {
+        "type": 0,
+        "channels": 0,
+        "frequency": 90,
+        "q": 0.800000011920929,
+        "gain": 0,
+        "color": 0
+      },
+      {
+        "type": 1,
+        "channels": 0,
+        "frequency": 10000,
+        "q": 0.6000000238418579,
+        "gain": 11.800240516662598,
+        "color": 0
+      },
+      {
+        "type": 2,
+        "channels": 0,
+        "frequency": 31,
+        "q": 0,
+        "gain": 1.5000003576278687,
+        "color": 0
+      },
+      {
+        "type": 2,
+        "channels": 0,
+        "frequency": 62,
+        "q": 0,
+        "gain": 1.5000003576278687,
+        "color": 0
+      },
+      {
+        "type": 2,
+        "channels": 0,
+        "frequency": 124,
+        "q": 0,
+        "gain": 1.5000003576278687,
+        "color": 0
+      },
+      {
+        "type": 2,
+        "channels": 0,
+        "frequency": 249,
+        "q": 0,
+        "gain": 1.5000003576278687,
+        "color": 0
+      },
+      {
+        "type": 2,
+        "channels": 0,
+        "frequency": 498,
+        "q": 0,
+        "gain": 0,
+        "color": 0
+      },
+      {
+        "type": 2,
+        "channels": 0,
+        "frequency": 996,
+        "q": 0,
+        "gain": 0,
+        "color": 0
+      },
+      {
+        "type": 2,
+        "channels": 0,
+        "frequency": 1995,
+        "q": 0,
+        "gain": 3.0000007152557373,
+        "color": 0
+      },
+      {
+        "type": 2,
+        "channels": 0,
+        "frequency": 3993,
+        "q": 0,
+        "gain": 5.999999523162842,
+        "color": 0
+      },
+      {
+        "type": 2,
+        "channels": 0,
+        "frequency": 7993,
+        "q": 0,
+        "gain": 9,
+        "color": 0
+      },
+      {
+        "type": 2,
+        "channels": 0,
+        "frequency": 16000,
+        "q": 0,
+        "gain": 11.999999046325684,
+        "color": 0
+      }
+    ]
+  }
+]

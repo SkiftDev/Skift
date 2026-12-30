@@ -1,0 +1,25 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Larrbi: Start Embedded IDE Phone Preview (:8090)",
+      "type": "shell",
+      "command": "flutter run -t lib/main_preview.dart -d web-server --web-hostname 127.0.0.1 --web-port 8090 --no-web-resources-cdn --no-cross-origin-isolation --dart-define=LARRBI_DEMO_MODE=true",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Larrbi: Start Flutter Widget Preview Server",
+      "type": "shell",
+      "command": "flutter widget-preview start --web-server",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "isBackground": true,
+      "problemMatcher": []
+    }
+  ]
+}

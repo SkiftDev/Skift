@@ -1,0 +1,31 @@
+# Licensing and release checklist
+
+**30 December 2026 · Skift uses GPL-3.0-only**
+
+The [project notice](../../NOTICE) grants GPL version 3 only for Skift's original software and the combined program. The [individual component terms](../../THIRD_PARTY_NOTICES.md) remain in force. This file records an engineering audit, including changes since the initial review. The source license does not settle third-party redistribution rights.
+
+## Before publication
+
+- Publish from a clean snapshot. This private repository's earlier commits include proprietary Lufga files. They were removed from the open-source tree and replaced with [Urbanist under OFL 1.1](../../assets/fonts/urbanist/OFL.txt). Changing this repository's visibility would expose older revisions. Check historical artwork with the [font vendor](https://ladd-design.com/family/lufga/) and confirm permissions for media and branding.
+- Review the rights issues below, including the Google SDK terms. Check service credentials, public client identifiers, provider terms, contact details, and configuration. The Google API identifier in PoTokenWebView.kt also occurs in the public BitChord and ReChord source. Verify authorization for your own deployment.
+- For binary distribution, follow [BUILDING.md](../../BUILDING.md). Retain complete matching source for each release and make it accessible to every recipient. Check installation information requirements under GPLv3 §6 and the LGPL conditions below. Preserve previous releases and obtain legal advice on any earlier distribution that lacked adequate source or notices.
+
+## Evidence and remaining checks
+
+- **Android GPL components.** [Gradle](../../android/app/build.gradle.kts) imports the pinned [usbdac 0.2.6 AAR](https://github.com/johnneerdael/usbdac/tree/v0.2.6) and [InnerTubeX v0.13.2](https://github.com/MetrolistGroup/innertubex/tree/v0.13.2). InnerTubeX pulls in [QuackJS 0.1.4](https://github.com/MetrolistGroup/quackjs/tree/0.1.4). Both usbdac and QuackJS specify GPL-3.0-only. The cached AAR hash matched the Gradle pin. UsbdacSessionHost and SkiftInnerTubeXBridge import their APIs directly. A local arm64 release APK contained libusbdac.so, libskift_usb.so and libskift_exclusive.so. Local R8 release mapping contained all three projects' classes. These observations do not identify which build, if any, was previously sent to users.
+
+- **Source copied or ported.** Compare initial commit 5f8210e with 815d8bd. The latter changed or removed project references. The audit matched upstream source beyond the remaining SPDX tags. See [source evidence](source-evidence.md). Removing the three Android dependencies alone leaves GPL-related code in Kotlin, native code, the local just_audio fork and shared Dart files. Review iOS, Windows and other targets individually.
+
+- **LGPL obligations.** Ten existing files specify LGPL-3.0-only. Copyright and attribution for Mornye and BitChord are restored. [CMake](../../android/app/src/main/cpp/CMakeLists.txt) statically links libusb 1.0.27 into skift_usb. Preserve library source and changes and enable users to relink or replace covered parts. Supply the required application source or object files, build scripts and any required installation information, and do not prohibit reverse engineering for debugging such modifications. A shared object containing a static library does not, by itself, provide replacement. Review [LGPLv3 §4](../../assets/licenses/LGPL-3.0.txt) and [LGPLv2.1 §6](../../assets/licenses/LGPL-2.1.txt).
+
+- **Non-code material.** Check rights for the AutoEq index (8,850 entries) and measurement sources separately from the [MIT software grant](https://github.com/jaakkopasanen/AutoEq/blob/master/LICENSE). Review assets/ncs_webgl logos, the Poweramp banner, brand icons, illustrations, docs media, recorded audio and video, and fonts embedded in artwork. The four OFL families have notices in assets/fonts. Check service and provider terms separately from code licenses.
+
+- **External SDK terms.** The observed Android release graph includes [ML Kit](https://developers.google.com/ml-kit/terms), Play services and ODML via barcode scanning. Confirm GPL compatibility, redistribution terms and any needed exceptions or replacements before shipping. The optional Discord integration requires its own review if enabled. Xposed API 82 is compile-only.
+- **Android build inputs.** The source now includes the formerly ignored profile code, SVG icons, web icons and Gradle wrapper. The optional root DSP archive contains its own source, GPL terms and Python rebuild script. Check device behavior separately. The Magisk installer attribution is in the module script and notices.
+- **License access.** The About Skift screen provides the source URL and opens Flutter's license viewer. The viewer includes Skift's GPL terms, third-party notices, native license assets and the four font notices. Check those screens on each release platform.
+
+## Audit scope
+
+- [Dart inventory](dart-packages.tsv) lists 157 locked packages, including SDK, development, platform and transitive packages. Local LICENSE text screening identifies license families, not every embedded component or the final binary contents. The local just_audio fork contains a separately sourced Java port. Flutter generates NOTICES.Z for packages.
+- [Android inventory](android-release.tsv) lists 201 unique Maven coordinates from the offline Gradle releaseRuntimeClasspath report with resolved versions. Local Flutter plugin projects are in the Dart list. File-based AARs, compile-only dependencies and CMake inputs are outside the Maven list. POM declarations and library notices are evidence, not proof of compatibility. Rerun `gradlew.bat --offline :app:dependencies --configuration releaseRuntimeClasspath` from android after dependency changes. Review Android AAR third_party_licenses files when updating the SDK notices.
+- The checkout lacks a resolved iOS Podfile.lock and no iOS or Windows binary was verified. The audit does not establish ownership, verify commercial entitlements, perform a credentials audit or decide whether every functional similarity is copyrightable. Review unresolved rights with an open-source licensing lawyer before distribution.

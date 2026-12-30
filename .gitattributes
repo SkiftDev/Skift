@@ -1,0 +1,7 @@
+android/gradlew text eol=lf
+android/gradlew.bat text eol=crlf
+root_module/module/** text eol=lf
+*.so binary
+*.jar binary
+*.zip binary
+*.ttf binary

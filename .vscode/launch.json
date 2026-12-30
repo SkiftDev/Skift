@@ -1,0 +1,60 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Larrbi Embedded IDE Preview (Open Simple Browser -> :8090)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main_preview.dart",
+      "deviceId": "web-server",
+      "args": [
+        "--web-hostname",
+        "127.0.0.1",
+        "--web-port",
+        "8090",
+        "--no-web-resources-cdn",
+        "--no-cross-origin-isolation",
+        "--dart-define=LARRBI_DEMO_MODE=true"
+      ]
+    },
+    {
+      "name": "Larrbi UI Preview (iPhone & Android Frame - Chrome)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main_preview.dart",
+      "deviceId": "chrome",
+      "args": [
+        "--dart-define=LARRBI_DEMO_MODE=true"
+      ]
+    },
+    {
+      "name": "Larrbi Mobile (Android Emulator -> Local XAMPP)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "args": [
+        "--dart-define=LARRBI_API_BASE_URL=http://10.0.2.2/Larrbi-App/Larrbi%20Web",
+        "--dart-define=LARRBI_DEMO_MODE=false"
+      ]
+    },
+    {
+      "name": "Larrbi Mobile (iOS Simulator -> Local XAMPP)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "args": [
+        "--dart-define=LARRBI_API_BASE_URL=http://127.0.0.1/Larrbi-App/Larrbi%20Web",
+        "--dart-define=LARRBI_DEMO_MODE=false"
+      ]
+    },
+    {
+      "name": "Larrbi Mobile (Demo Mode - Any Device)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "args": [
+        "--dart-define=LARRBI_DEMO_MODE=true"
+      ]
+    }
+  ]
+}

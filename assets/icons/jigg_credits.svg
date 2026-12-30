@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" role="img" aria-label="Skift Credits">
+  <defs>
+    <clipPath id="lc-face-clip">
+      <circle cx="30.6" cy="30.2" r="24.0"/>
+    </clipPath>
+    <radialGradient id="lc-shadow" cx="33.5" cy="57.2" r="19.5" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.34"/>
+      <stop offset="68%" stop-color="#000000" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lc-extrude-grad" x1="12" y1="14" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F6CE69"/>
+      <stop offset="30%" stop-color="#C97908"/>
+      <stop offset="62%" stop-color="#7D4102"/>
+      <stop offset="86%" stop-color="#B06206"/>
+      <stop offset="100%" stop-color="#E7A62E"/>
+    </linearGradient>
+    <linearGradient id="lc-outer-face" x1="11" y1="9" x2="50" y2="51" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF9D9"/>
+      <stop offset="28%" stop-color="#FFD86B"/>
+      <stop offset="64%" stop-color="#F3A216"/>
+      <stop offset="100%" stop-color="#C36D04"/>
+    </linearGradient>
+    <linearGradient id="lc-rim-shine" x1="12" y1="10" x2="48" y2="49" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.92"/>
+      <stop offset="38%" stop-color="#FFEBA0" stop-opacity="0.48"/>
+      <stop offset="72%" stop-color="#9A4E02" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#FFE082" stop-opacity="0.65"/>
+    </linearGradient>
+    <radialGradient id="lc-inner-dish" cx="36" cy="36" r="22" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFCA4A"/>
+      <stop offset="48%" stop-color="#E38B0C"/>
+      <stop offset="85%" stop-color="#B85F04"/>
+      <stop offset="100%" stop-color="#944702"/>
+    </radialGradient>
+    <linearGradient id="lc-emblem-body" x1="22" y1="18" x2="40" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFDF2"/>
+      <stop offset="35%" stop-color="#FFE794"/>
+      <stop offset="75%" stop-color="#F7B124"/>
+      <stop offset="100%" stop-color="#D47E06"/>
+    </linearGradient>
+    <linearGradient id="lc-emblem-facet" x1="23" y1="19" x2="36" y2="31" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.92"/>
+      <stop offset="65%" stop-color="#FFF3BD" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#F5B324" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="lc-lilac-bounce" cx="37" cy="36" r="14" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F2C6FF" stop-opacity="0.34"/>
+      <stop offset="65%" stop-color="#E3B3FA" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#E3B3FA" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="lc-top-gloss" cx="20" cy="17" r="22" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.68"/>
+      <stop offset="52%" stop-color="#FFF4C2" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <ellipse cx="33.2" cy="57.2" rx="18.8" ry="3.8" fill="url(#lc-shadow)"/>
+
+  <circle cx="33.4" cy="33.6" r="24.0" fill="url(#lc-extrude-grad)"/>
+  <path d="M51.8 20.6A24.0 24.0 0 0 1 19.6 52.8" stroke="#FFE69A" stroke-opacity="0.34" stroke-width="1.3" stroke-linecap="round"/>
+
+  <g clip-path="url(#lc-face-clip)">
+    <circle cx="30.6" cy="30.2" r="24.0" fill="url(#lc-outer-face)"/>
+    <path d="M9.5 23.0L38.0 3.0L46.5 9.2L15.8 31.4Z" fill="#FFFFFF" fill-opacity="0.22"/>
+    <circle cx="20.0" cy="17.0" r="22.0" fill="url(#lc-top-gloss)"/>
+  </g>
+  <circle cx="30.6" cy="30.2" r="23.3" stroke="url(#lc-rim-shine)" stroke-width="1.4"/>
+
+  <circle cx="30.6" cy="30.2" r="18.2" fill="url(#lc-inner-dish)"/>
+  <circle cx="30.6" cy="30.2" r="18.2" fill="url(#lc-lilac-bounce)"/>
+  <path d="M16.8 42.1A18.2 18.2 0 0 1 42.6 16.5" stroke="#7A3600" stroke-opacity="0.52" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M43.8 18.1A18.2 18.2 0 0 1 18.4 43.4" stroke="#FFEBA4" stroke-opacity="0.62" stroke-width="1.35" stroke-linecap="round"/>
+
+  <path d="M25.6 22.1C25.6 20.4 27.45 19.35 28.92 20.22L41.9 27.95C43.32 28.8 43.32 30.86 41.9 31.71L28.92 39.44C27.45 40.31 25.6 39.26 25.6 37.56V22.1Z" transform="translate(1.5 2.0)" fill="#6C3000" fill-opacity="0.46"/>
+
+  <path d="M25.6 22.1C25.6 20.4 27.45 19.35 28.92 20.22L41.9 27.95C43.32 28.8 43.32 30.86 41.9 31.71L28.92 39.44C27.45 40.31 25.6 39.26 25.6 37.56V22.1Z" fill="url(#lc-emblem-body)" stroke="#FFF9D6" stroke-opacity="0.72" stroke-width="0.9" stroke-linejoin="round"/>
+  <path d="M26.5 22.5C26.5 21.45 27.64 20.8 28.54 21.34L39.6 27.95L26.5 30.8V22.5Z" fill="url(#lc-emblem-facet)"/>
+
+  <path d="M16.8 10.6L17.9 13.7L21.0 14.8L17.9 15.9L16.8 19.0L15.7 15.9L12.6 14.8L15.7 13.7L16.8 10.6Z" fill="#FFFFFF" fill-opacity="0.94"/>
+</svg>

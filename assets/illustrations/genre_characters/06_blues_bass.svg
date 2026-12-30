@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480" width="400" height="480">
+  <defs>
+    <linearGradient id="g6_skin" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFC2E2"/>
+      <stop offset="65%" stop-color="#FF7DB8"/>
+      <stop offset="100%" stop-color="#E54D95"/>
+    </linearGradient>
+    <linearGradient id="g6_pants" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3B5BFF"/>
+      <stop offset="100%" stop-color="#1724A8"/>
+    </linearGradient>
+    <linearGradient id="g6_bass" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE47A"/>
+      <stop offset="60%" stop-color="#FFB703"/>
+      <stop offset="100%" stop-color="#E07A00"/>
+    </linearGradient>
+    <linearGradient id="g6_hair" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF6B35"/>
+      <stop offset="100%" stop-color="#D62828"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Crisp dark ground shadows -->
+  <ellipse cx="144" cy="436" rx="42" ry="10" fill="#0C0E14"/>
+  <ellipse cx="294" cy="442" rx="36" ry="10" fill="#0C0E14"/>
+
+  <!-- Wide fluffy orange curly hair cloud -->
+  <g fill="url(#g6_hair)">
+    <circle cx="232" cy="144" r="24"/>
+    <circle cx="256" cy="160" r="22"/>
+    <circle cx="244" cy="182" r="18"/>
+    <circle cx="212" cy="136" r="16"/>
+  </g>
+
+  <!-- Left leg in wide royal-blue flared pants with gentle groove knee bend -->
+  <path d="M180 282 C164 316, 154 352, 130 416 L180 418 C196 372, 206 332, 222 288 Z" fill="#1724A8"/>
+  <path d="M106 422 C120 406, 156 406, 174 420 C180 428, 174 438, 150 438 L106 436 C98 432, 100 426, 106 422 Z" fill="#FFFFFF"/>
+  <path d="M104 432 L174 434 M130 414 L138 424 M142 414 L148 424" stroke="#0C0E14" stroke-width="2.4" stroke-linecap="round"/>
+
+  <!-- Right wide flared royal-blue pant leg striding dynamically right -->
+  <path d="M214 274 C256 306, 286 354, 306 416 L254 426 C236 372, 212 330, 186 296 Z" fill="url(#g6_pants)"/>
+  <path d="M262 426 C276 410, 308 410, 322 426 C328 434, 320 446, 296 446 L262 442 C254 436, 256 430, 262 426 Z" fill="#FFFFFF"/>
+  <path d="M260 438 L320 440 M282 418 L290 428 M294 418 L300 428" stroke="#0C0E14" stroke-width="2.4" stroke-linecap="round"/>
+
+  <!-- Pink torso leaning warmly into the bass -->
+  <path d="M186 184 C208 166, 248 176, 258 208 C266 236, 254 274, 228 290 C200 298, 174 286, 168 258 C162 232, 172 198, 186 184 Z" fill="url(#g6_skin)"/>
+  <path d="M170 258 C196 268, 230 266, 252 252 L244 274 C222 288, 192 290, 172 276 Z" fill="#1724A8"/>
+
+  <!-- Tiny expressive face nestled in curly hair -->
+  <circle cx="212" cy="154" r="15.5" fill="#FFC2E2"/>
+  <path d="M202 152 C205 155, 209 155, 212 152" fill="none" stroke="#0C0E14" stroke-width="2" stroke-linecap="round"/>
+  <path d="M204 161 C208 164, 212 163, 215 160" fill="none" stroke="#0C0E14" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Sweeping upper pink arm reaching up to bass neck -->
+  <path d="M192 184 C160 174, 146 146, 158 122 C166 106, 186 110, 190 126 C192 144, 196 164, 206 180 Z" fill="url(#g6_skin)"/>
+
+  <!-- Upright Golden Double Bass -->
+  <g transform="translate(184,274) rotate(-8)">
+    <line x1="0" y1="108" x2="0" y2="152" stroke="#0C0E14" stroke-width="4.5" stroke-linecap="round"/>
+    <rect x="-7" y="-176" width="14" height="114" rx="5" fill="#0C0E14"/>
+    <circle cx="0" cy="-182" r="11" fill="#0C0E14"/>
+    <circle cx="-12" cy="-164" r="4" fill="#FFB703"/>
+    <circle cx="12" cy="-156" r="4" fill="#FFB703"/>
+    <path d="M0 -74 C36 -74, 52 -48, 42 -18 C36 -4, 24 2, 38 18 C58 44, 58 92, 32 108 C16 116, -16 116, -32 108 C-58 92, -58 44, -38 18 C-24 2, -36 -4, -42 -18 C-52 -48, -36 -74, 0 -74 Z" fill="url(#g6_bass)"/>
+    <path d="M24 -68 C48 -52, 46 -22, 34 -4 C46 18, 56 64, 34 98 C22 108, 6 112, -4 112 C22 102, 34 66, 22 22 C14 4, 26 -14, 24 -68 Z" fill="#C96400" opacity="0.35"/>
+    <path d="M-24 26 C-28 40, -18 52, -22 64 M24 26 C28 40, 18 52, 22 64" fill="none" stroke="#0C0E14" stroke-width="3.8" stroke-linecap="round"/>
+    <rect x="-16" y="34" width="32" height="6" rx="3" fill="#FFF3D6"/>
+    <path d="M-9 58 L9 58 L5 102 L-5 102 Z" fill="#0C0E14"/>
+    <line x1="-4" y1="-170" x2="-4" y2="60" stroke="#FFFFFF" stroke-width="1.3" opacity="0.85"/>
+    <line x1="0" y1="-170" x2="0" y2="60" stroke="#FFFFFF" stroke-width="1.3" opacity="0.85"/>
+    <line x1="4" y1="-170" x2="4" y2="60" stroke="#FFFFFF" stroke-width="1.3" opacity="0.85"/>
+  </g>
+
+  <!-- Foreground sculpted pink arm swooping gracefully to pluck strings -->
+  <path d="M244 196 C278 224, 268 276, 224 292 C200 300, 174 294, 168 278 C164 266, 180 256, 200 258 C224 260, 234 238, 222 216 Z" fill="url(#g6_skin)"/>
+  <path d="M174 274 L190 272 M176 284 L192 282" stroke="#0C0E14" stroke-width="2" stroke-linecap="round"/>
+  <ellipse cx="164" cy="132" rx="13" ry="10" transform="rotate(-18 164 132)" fill="#FFC2E2"/>
+</svg>

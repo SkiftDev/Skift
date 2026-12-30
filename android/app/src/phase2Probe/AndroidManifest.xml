@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <instrumentation android:name="com.skift.app.dsp.PlaybackProbe"
+        android:targetPackage="com.skift.app.phase2probe" />
+</manifest>

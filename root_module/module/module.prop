@@ -1,0 +1,6 @@
+id=larrbi_sound_lab_dsp
+name=Larrbi Sound Lab Root DSP
+version=v1.3
+versionCode=130
+author=Larrbi Audio
+description=System-wide AudioFlinger native DSP engine for Larrbi Sound Lab (StereoX Pro, Smart Mono, Bass-Safe Mono, BS2B Crossfeed, STFT Pitch Shift, 8D Orbit, Reverb, Delay, 32-Band PEQ & Limiter).

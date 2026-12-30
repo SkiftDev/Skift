@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480" width="400" height="480">
+  <defs>
+    <linearGradient id="g10_red" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF3B30"/>
+      <stop offset="100%" stop-color="#B80C09"/>
+    </linearGradient>
+    <linearGradient id="g10_guitar" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34F59E"/>
+      <stop offset="52%" stop-color="#00C896"/>
+      <stop offset="100%" stop-color="#FF47A3"/>
+    </linearGradient>
+    <linearGradient id="g10_neck" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#34F59E"/>
+      <stop offset="100%" stop-color="#7BF1A8"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Crisp heavy dark ground shadows -->
+  <ellipse cx="106" cy="402" rx="34" ry="9" fill="#0C0E14"/>
+  <ellipse cx="280" cy="436" rx="58" ry="15" fill="#0C0E14"/>
+
+  <!-- Electric shred spark accents -->
+  <path d="M326 116 L342 96 M346 132 L368 126" stroke="#34F59E" stroke-width="3.8" stroke-linecap="round"/>
+
+  <!-- Left wide power-stance sculpted black leg -->
+  <path d="M168 264 C132 276, 102 308, 96 356 L138 364 C144 332, 162 310, 192 296 Z" fill="#0C0E14"/>
+  <!-- Left white & mint chunky high-top -->
+  <path d="M80 374 C92 356, 126 354, 140 372 C146 382, 138 398, 116 400 L78 396 C72 388, 74 380, 80 374 Z" fill="#FFFFFF"/>
+  <path d="M78 390 L138 392" stroke="#00C896" stroke-width="5" stroke-linecap="round"/>
+  <path d="M96 364 L104 378 M110 364 L116 378" stroke="#0C0E14" stroke-width="2.4" stroke-linecap="round"/>
+
+  <!-- Right massive bulbous black power-stance leg -->
+  <path d="M198 258 C236 270, 266 308, 274 364 L224 374 C218 334, 200 306, 174 288 Z" fill="#0C0E14"/>
+
+  <!-- ICONIC MASSIVE FORESHORTENED WHITE & NEON-MINT HIGH-TOP SNEAKER -->
+  <g transform="translate(268,396) rotate(-8)">
+    <path d="M-32 -44 L16 -46 L24 -12 L-38 -10 Z" fill="#2AF598"/>
+    <path d="M-38 -14 C-16 -24, 18 -20, 32 -2 C46 16, 44 38, 22 44 C-4 50, -38 46, -48 30 C-56 16, -50 -6, -38 -14 Z" fill="#FFFFFF"/>
+    <path d="M-48 26 C-30 42, 8 44, 34 32 C32 44, 8 52, -20 50 C-42 48, -54 38, -48 26 Z" fill="#0C0E14"/>
+    <path d="M-20 -18 L12 -14 M-22 -4 L16 0 M-22 10 L18 14" stroke="#0C0E14" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+
+  <!-- Crimson-red shirt torso leaned fiercely forward -->
+  <path d="M150 176 C172 152, 226 154, 242 186 C252 212, 244 252, 218 272 C190 282, 160 272, 146 246 C136 222, 138 192, 150 176 Z" fill="url(#g10_red)"/>
+  <path d="M160 176 C182 162, 216 164, 232 182 L214 204 C194 192, 174 194, 156 206 Z" fill="#FFFFFF"/>
+
+  <!-- Flowing whip-like jet-black headbanging hair streaming left (smooth curves!) -->
+  <path d="M176 146 C150 132, 114 142, 88 164 C104 166, 122 166, 138 174 C116 180, 96 196, 86 218 C114 218, 144 206, 168 184 C180 172, 184 156, 176 146 Z" fill="#0C0E14"/>
+  <!-- Tiny intense rock face -->
+  <circle cx="176" cy="158" r="14.5" fill="#FFD6BA"/>
+  <path d="M178 156 L186 158" stroke="#0C0E14" stroke-width="2.4" stroke-linecap="round"/>
+  <ellipse cx="182" cy="166" rx="4.2" ry="3.2" fill="#0C0E14"/>
+
+  <!-- Jagged Neon-Mint & Hot-Pink Electric Metal Guitar thrusting up-right -->
+  <g transform="translate(212,226) rotate(-32)">
+    <rect x="44" y="-9" width="112" height="16" rx="3" fill="url(#g10_neck)"/>
+    <path d="M152 -12 L182 -26 L176 8 L152 10 Z" fill="#34F59E"/>
+    <circle cx="162" cy="-22" r="3" fill="#0C0E14"/>
+    <circle cx="170" cy="-25" r="3" fill="#0C0E14"/>
+    <circle cx="178" cy="-28" r="3" fill="#0C0E14"/>
+    <path d="M-74 -30 L-12 -18 L24 -42 L56 -16 L50 24 L8 42 L-30 22 L-64 38 L-56 4 Z" fill="url(#g10_guitar)"/>
+    <path d="M-12 -18 L24 -42 L48 -14 L18 10 L-14 4 Z" fill="#FF47A3" opacity="0.78"/>
+    <rect x="-12" y="-12" width="12" height="24" rx="2" fill="#0C0E14"/>
+    <rect x="14" y="-12" width="12" height="24" rx="2" fill="#0C0E14"/>
+    <rect x="-36" y="-14" width="10" height="28" rx="2" fill="#FFFFFF"/>
+    <path d="M64 -8 L64 6 M82 -8 L82 6 M100 -8 L100 6 M118 -8 L118 6 M136 -8 L136 6" stroke="#0C0E14" stroke-width="1.8" opacity="0.6"/>
+    <line x1="-32" y1="-4" x2="154" y2="-4" stroke="#FFFFFF" stroke-width="1.2"/>
+    <line x1="-32" y1="0" x2="154" y2="0" stroke="#FFFFFF" stroke-width="1.2"/>
+    <line x1="-32" y1="4" x2="154" y2="4" stroke="#FFFFFF" stroke-width="1.2"/>
+  </g>
+
+  <!-- Shredding red sleeves & sculpted hands gripping neck & strings -->
+  <path d="M234 186 C262 172, 286 164, 302 164 C308 166, 308 182, 294 188 C276 196, 256 204, 236 212 Z" fill="url(#g10_red)"/>
+  <ellipse cx="300" cy="174" rx="12" ry="9" transform="rotate(-24 300 174)" fill="#FFD6BA"/>
+
+  <path d="M150 198 C134 226, 146 254, 184 252 C202 250, 214 240, 214 228 L196 218 C186 226, 174 226, 170 214 C168 206, 172 198, 178 192 Z" fill="url(#g10_red)"/>
+  <ellipse cx="206" cy="232" rx="13" ry="10" transform="rotate(-14 206 232)" fill="#FFD6BA"/>
+</svg>
