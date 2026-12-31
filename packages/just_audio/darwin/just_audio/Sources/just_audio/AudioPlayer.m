@@ -1,4 +1,5 @@
 #import "./include/just_audio/BetterEventChannel.h"
+#import "SkiftTap.h"
 #import "./include/just_audio/AudioPlayer.h"
 #import "./include/just_audio/AudioSource.h"
 #import "./include/just_audio/IndexedAudioSource.h"
@@ -45,6 +46,7 @@
     LoadControl *_loadControl;
     BOOL _playing;
     float _speed;
+    SkiftTap *_skift;
     float _volume;
     BOOL _justAdvanced;
     BOOL _enqueuedAll;
@@ -104,6 +106,9 @@
         _loadControl.preferredPeakBitRate = (NSNumber *)[NSNull null];
     }
     _speed = 1.0f;
+#if TARGET_OS_IOS
+    _skift = [SkiftTap new];
+#endif
     _volume = 1.0f;
     _justAdvanced = NO;
     _enqueuedAll = NO;
@@ -131,6 +136,9 @@
             result(@{});
         } else if ([@"setSkipSilence" isEqualToString:call.method]) {
             /// TODO on iOS side; Seems more involved, so someone with ObjectiveC experience might look at it.
+            result(@{});
+        } else if (_skift && [@"setPitch" isEqualToString:call.method]) {
+            [_skift setPitchRatio:[request[@"pitch"] doubleValue]];
             result(@{});
         } else if ([@"setSpeed" isEqualToString:call.method]) {
             [self setSpeed:(float)[request[@"speed"] doubleValue]];
@@ -382,6 +390,7 @@
 }
 
 - (void)removeItemObservers:(AVPlayerItem *)playerItem {
+    [_skift detach:playerItem];
     [playerItem removeObserver:self forKeyPath:@"status"];
     [playerItem removeObserver:self forKeyPath:@"playbackBufferEmpty"];
     [playerItem removeObserver:self forKeyPath:@"playbackBufferFull"];
@@ -393,6 +402,7 @@
 }
 
 - (void)addItemObservers:(AVPlayerItem *)playerItem {
+    [_skift attach:playerItem];
     // Get notified when the item is loaded or had an error loading
     [playerItem addObserver:self forKeyPath:@"status" options:NSKeyValueObservingOptionNew context:nil];
     // Get notified of the buffer state

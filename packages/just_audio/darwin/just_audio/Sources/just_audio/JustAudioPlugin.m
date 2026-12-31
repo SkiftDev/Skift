@@ -1,4 +1,5 @@
 #import "./include/just_audio/JustAudioPlugin.h"
+#import "SkiftTap.h"
 #import "./include/just_audio/AudioPlayer.h"
 #import <AVFoundation/AVFoundation.h>
 #include <TargetConditionals.h>
@@ -9,6 +10,9 @@
 }
 
 + (void)registerWithRegistrar:(NSObject<FlutterPluginRegistrar>*)registrar {
+#if TARGET_OS_IOS
+    [SkiftTap registerChannel:[registrar messenger]];
+#endif
     FlutterMethodChannel* channel = [FlutterMethodChannel
         methodChannelWithName:@"com.ryanheise.just_audio.methods"
               binaryMessenger:[registrar messenger]];

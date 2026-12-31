@@ -9,6 +9,17 @@ workflows:
     scripts:
       - name: Resolve locked dependencies
         script: flutter pub get --enforce-lockfile
+      - name: Verify Sound Lab signal processing and Flutter parameter mapping
+        script: |
+          set -eu
+          src="$PWD/packages/just_audio/darwin/just_audio/Sources/just_audio"
+          temp=$(mktemp -d)
+          cd "$temp"
+          xcrun --sdk macosx clang++ -std=c++17 -O2 -c "$src"/Skift_*.cpp
+          xcrun --sdk macosx clang++ -std=c++17 -O2 "$CM_BUILD_DIR/tool/ios_sound_lab_test.cpp" *.o -o signals
+          ./signals
+          xcrun --sdk macosx clang++ -std=c++17 -fobjc-arc "$CM_BUILD_DIR/tool/ios_sound_lab_params_test.mm" *.o -framework Foundation -o mapping
+          ./mapping
       - name: Compile for iPhone without signing
         script: flutter build ios --release --no-codesign --no-pub
       - name: Package unsigned IPA
