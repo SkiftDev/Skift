@@ -94,5 +94,4 @@ app.*.map.json
 /root_module/module/system/**/*.so
 
 # Non-Android platform folders (Android-only release repo)
-/ios/
 /windows/
