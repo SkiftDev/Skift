@@ -1,6 +1,6 @@
 workflows:
-  ios-check:
-    name: Skift iOS unsigned check
+  ios-sideload:
+    name: Skift sideload IPA (unsigned)
     instance_type: mac_mini_m2
     environment:
       flutter: 3.50.2
@@ -11,29 +11,17 @@ workflows:
         script: flutter pub get --enforce-lockfile
       - name: Compile for iPhone without signing
         script: flutter build ios --release --no-codesign --no-pub
-      - name: Archive unsigned app for inspection
-        script: ditto -c -k --keepParent build/ios/iphoneos/Runner.app Skift-unsigned.zip
-    artifacts:
-      - Skift-unsigned.zip
-      - /tmp/xcodebuild_logs/*.log
-  ios-ipa:
-    name: Skift signed IPA for TestFlight
-    instance_type: mac_mini_m2
-    environment:
-      flutter: 3.50.2
-      xcode: latest
-      cocoapods: default
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.skift.app
-    scripts:
-      - name: Resolve locked dependencies
-        script: flutter pub get --enforce-lockfile
-      - name: Apply Apple signing profiles
-        script: xcode-project use-profiles
-      - name: Export signed IPA
+      - name: Package unsigned IPA
         script: |
-          flutter build ipa --release --no-pub --build-number="$PROJECT_BUILD_NUMBER" --export-options-plist="$HOME/export_options.plist"
+          set -e
+          cd build/ios/iphoneos
+          test -f Runner.app/Info.plist
+          test -x Runner.app/Runner
+          staging=$(mktemp -d)
+          mkdir "$staging/Payload"
+          ditto Runner.app "$staging/Payload/Runner.app"
+          ditto -c -k --norsrc --keepParent "$staging/Payload" "$CM_BUILD_DIR/Skift.ipa"
+          unzip -tq "$CM_BUILD_DIR/Skift.ipa"
+          unzip -p "$CM_BUILD_DIR/Skift.ipa" Payload/Runner.app/Info.plist | plutil -lint -
     artifacts:
-      - build/ios/ipa/*.ipa
-      - /tmp/xcodebuild_logs/*.log
+      - Skift.ipa
