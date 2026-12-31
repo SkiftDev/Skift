@@ -1,0 +1,39 @@
+workflows:
+  ios-check:
+    name: Skift iOS unsigned check
+    instance_type: mac_mini_m2
+    environment:
+      flutter: 3.50.2
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Resolve locked dependencies
+        script: flutter pub get --enforce-lockfile
+      - name: Compile for iPhone without signing
+        script: flutter build ios --release --no-codesign --no-pub
+      - name: Archive unsigned app for inspection
+        script: ditto -c -k --keepParent build/ios/iphoneos/Runner.app Skift-unsigned.zip
+    artifacts:
+      - Skift-unsigned.zip
+      - /tmp/xcodebuild_logs/*.log
+  ios-ipa:
+    name: Skift signed IPA for TestFlight
+    instance_type: mac_mini_m2
+    environment:
+      flutter: 3.50.2
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.skift.app
+    scripts:
+      - name: Resolve locked dependencies
+        script: flutter pub get --enforce-lockfile
+      - name: Apply Apple signing profiles
+        script: xcode-project use-profiles
+      - name: Export signed IPA
+        script: |
+          flutter build ipa --release --no-pub --build-number="$PROJECT_BUILD_NUMBER" --export-options-plist="$HOME/export_options.plist"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
