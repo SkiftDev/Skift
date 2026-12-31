@@ -5,13 +5,33 @@ class MiniPlayerCoverSnapshot {
   const MiniPlayerCoverSnapshot({
     required this.rect,
     required this.borderRadius,
+    this.surface,
   });
 
   final Rect rect;
+  final Rect? surface;
   final double borderRadius;
 }
 
-/// Tracks mounted mini-player cover thumbnails so Mixify's full-player route
+/// Marks the actual painted bar, excluding safe areas and outer margins.
+class MiniPlayerSurface extends InheritedWidget {
+  const MiniPlayerSurface({super.key, required super.child});
+
+  static Rect? boundsOf(BuildContext context) {
+    final element =
+        context.getElementForInheritedWidgetOfExactType<MiniPlayerSurface>();
+    final box = element?.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+    final bounds = MatrixUtils.transformRect(
+        box.getTransformTo(null), Offset.zero & box.size);
+    return bounds.isFinite && !bounds.isEmpty ? bounds : null;
+  }
+
+  @override
+  bool updateShouldNotify(MiniPlayerSurface oldWidget) => false;
+}
+
+/// Tracks mounted mini-player cover thumbnails so the Classic player route
 /// can animate a GPU-composited shared-element cover directly from/to the
 /// visible mini player without rebuilding the shell or duplicating thumbnails.
 class MiniPlayerCoverAnchor {
@@ -20,7 +40,7 @@ class MiniPlayerCoverAnchor {
   static final List<_MiniPlayerCoverSlotState> _slots =
       <_MiniPlayerCoverSlotState>[];
 
-  /// True strictly while a Mixify shared-element cover flight is animating
+  /// True strictly while a Classic shared-element cover flight is animating
   /// (`forward` or `reverse`). Only [MiniPlayerCoverSlot] listens to this.
   static final ValueNotifier<bool> flightActive = ValueNotifier<bool>(false);
 
@@ -40,7 +60,9 @@ class MiniPlayerCoverAnchor {
       final slot = _slots[i];
       if (!slot.mounted) continue;
       final renderObj = slot.context.findRenderObject();
-      if (renderObj is! RenderBox || !renderObj.attached || !renderObj.hasSize) {
+      if (renderObj is! RenderBox ||
+          !renderObj.attached ||
+          !renderObj.hasSize) {
         continue;
       }
       final size = renderObj.size;
@@ -60,6 +82,7 @@ class MiniPlayerCoverAnchor {
       }
       return MiniPlayerCoverSnapshot(
         rect: rect,
+        surface: MiniPlayerSurface.boundsOf(slot.context),
         borderRadius: slot.widget.borderRadius,
       );
     }
@@ -142,7 +165,9 @@ class FullPlayerCoverAnchor {
       final slot = _slots[i];
       if (!slot.mounted) continue;
       final renderObj = slot.context.findRenderObject();
-      if (renderObj is! RenderBox || !renderObj.attached || !renderObj.hasSize) {
+      if (renderObj is! RenderBox ||
+          !renderObj.attached ||
+          !renderObj.hasSize) {
         continue;
       }
       final size = renderObj.size;

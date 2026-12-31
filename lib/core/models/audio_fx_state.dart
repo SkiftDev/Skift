@@ -909,11 +909,11 @@ enum BoomBoxBassPlusLevel {
   final Color color;
 
   static BoomBoxBassPlusLevel fromId(String? raw) {
-    if (raw == null || raw.isEmpty) return BoomBoxBassPlusLevel.xHigh;
+    if (raw == null || raw.isEmpty) return BoomBoxBassPlusLevel.high;
     for (final level in BoomBoxBassPlusLevel.values) {
       if (level.id == raw || level.name == raw) return level;
     }
-    return BoomBoxBassPlusLevel.xHigh;
+    return BoomBoxBassPlusLevel.high;
   }
 }
 
@@ -1874,6 +1874,7 @@ class AudioFxState {
   AudioFxState({
     this.activeMacro = VibeMacro.original,
     this.masterBypass = false,
+    this.soundLabFxEnabled = true,
     this.customMode = false,
     this.isSlotB = false,
     // Tempo & Tape
@@ -1910,7 +1911,7 @@ class AudioFxState {
     this.toneEnabled = true,
     this.loudnessContour = false,
     this.boomBoxBassPlus = false,
-    this.boomBoxBassPlusLevel = BoomBoxBassPlusLevel.xHigh,
+    this.boomBoxBassPlusLevel = BoomBoxBassPlusLevel.high,
     this.boomBoxBassDb = 0.0,
     this.bassGainDb = 0.0,
     this.bassFreqHz = 90.0,
@@ -1951,6 +1952,7 @@ class AudioFxState {
     this.activeSavedPresetId,
     List<double>? eqBands,
     List<double>? graphicBands,
+    this.graphicSource,
     List<ParametricEqBand>? parametricBands,
     this.lab = const SoundLabOptions(),
     this.presetSource,
@@ -2030,6 +2032,7 @@ class AudioFxState {
 
   final VibeMacro activeMacro;
   final bool masterBypass;
+  final bool soundLabFxEnabled;
   final bool customMode;
   final bool isSlotB;
 
@@ -2139,6 +2142,9 @@ class AudioFxState {
   final AutoEqEntry? autoEq;
   final List<double> eqBands;
   final List<double> graphicBands;
+
+  /// Preserve the last edited curve while displaying alternate band layouts.
+  final ({List<double> centers, List<double> gains})? graphicSource;
   final List<ParametricEqBand> parametricBands;
   final SoundLabOptions lab;
   final String? presetSource;
@@ -2247,7 +2253,7 @@ class AudioFxState {
 
   /// Estimated gain reduction (dB) for the Dynamics Compressor GR LED meter.
   double get estimatedGainReductionDb {
-    if (masterBypass || compMix <= 0.01) return 0.0;
+    if (masterBypass || !soundLabFxEnabled || compMix <= 0.01) return 0.0;
     final overThreshold = (-compThresholdDb - 6.0).clamp(0.0, 39.0);
     final ratioFactor = (1.0 - (1.0 / compRatio.clamp(1.0, 20.0)));
     return (overThreshold * ratioFactor * compMix * 0.45).clamp(0.0, 18.0);
@@ -2256,22 +2262,29 @@ class AudioFxState {
   // Per-module active LED indicators (matching `studio.php` module status LEDs)
   bool get isTempoActive =>
       !masterBypass &&
+      soundLabFxEnabled &&
       ((speed - 1.0).abs() > 0.005 ||
           tapeVarispeed ||
           tapeWobble > 0.01 ||
           vinylCrackle > 0.01);
 
-  bool get isPitchActive => !masterBypass && pitchSemitones.abs() > 0.08;
+  bool get isPitchActive =>
+      !masterBypass && soundLabFxEnabled && pitchSemitones.abs() > 0.08;
 
-  bool get isReverbActive => !masterBypass && reverbWet > 0.01;
+  bool get isReverbActive =>
+      !masterBypass && soundLabFxEnabled && reverbWet > 0.01;
 
-  bool get isDelayActive => !masterBypass && delayMix > 0.01;
+  bool get isDelayActive =>
+      !masterBypass && soundLabFxEnabled && delayMix > 0.01;
 
   bool get isStutterActive =>
-      !masterBypass && (stutterDepth > 0.01 || autoPanDepth > 0.01);
+      !masterBypass &&
+      soundLabFxEnabled &&
+      (stutterDepth > 0.01 || autoPanDepth > 0.01);
 
   bool get isDriveActive =>
       !masterBypass &&
+      soundLabFxEnabled &&
       (overdrive > 0.01 || bitcrusher > 0.01 || chorusMix > 0.01);
 
   bool get isToneActive =>
@@ -2282,13 +2295,17 @@ class AudioFxState {
           (toneEnabled &&
               (bassGainDb.abs() > 0.1 || trebleGainDb.abs() > 0.1)));
 
-  bool get isCompActive => !masterBypass && compMix > 0.01;
+  bool get isCompActive =>
+      !masterBypass && soundLabFxEnabled && compMix > 0.01;
 
   bool get isAudioServiceActive =>
-      !masterBypass && spatialAudioService != SpatialAudioService.off;
+      !masterBypass &&
+      soundLabFxEnabled &&
+      spatialAudioService != SpatialAudioService.off;
 
   bool get isSpatialActive =>
       !masterBypass &&
+      soundLabFxEnabled &&
       (spatialAudioService != SpatialAudioService.off ||
           spatial8d ||
           stereoPan.abs() > 0.02 ||
@@ -2338,6 +2355,7 @@ class AudioFxState {
   AudioFxState copyWith({
     VibeMacro? activeMacro,
     bool? masterBypass,
+    bool? soundLabFxEnabled,
     bool? customMode,
     bool? isSlotB,
     double? speed,
@@ -2405,6 +2423,7 @@ class AudioFxState {
     bool clearActiveSavedPreset = false,
     List<double>? eqBands,
     List<double>? graphicBands,
+    ({List<double> centers, List<double> gains})? graphicSource,
     List<ParametricEqBand>? parametricBands,
     SoundLabOptions? lab,
     String? presetSource,
@@ -2438,6 +2457,7 @@ class AudioFxState {
     return AudioFxState(
       activeMacro: activeMacro ?? this.activeMacro,
       masterBypass: masterBypass ?? this.masterBypass,
+      soundLabFxEnabled: soundLabFxEnabled ?? this.soundLabFxEnabled,
       customMode: customMode ?? this.customMode,
       isSlotB: isSlotB ?? this.isSlotB,
       speed: speed ?? this.speed,
@@ -2508,6 +2528,10 @@ class AudioFxState {
           : (activeSavedPresetId ?? this.activeSavedPresetId),
       eqBands: nextEqBands,
       graphicBands: nextGraphicBands,
+      graphicSource: graphicSource ??
+          (graphicBands == null && eqBands == null && graphicBandCount == null
+              ? this.graphicSource
+              : null),
       parametricBands: parametricBands ?? this.parametricBands,
       lab: lab ?? this.lab,
       presetSource:

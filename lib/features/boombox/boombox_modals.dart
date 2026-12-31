@@ -162,7 +162,7 @@ class _BassPlusLevels extends ConsumerWidget {
         const SizedBox(height: 12),
         Center(
           child: Text(
-            'Default · ${BoomBoxBassPlusLevel.xHigh.label}',
+            'Default · ${BoomBoxBassPlusLevel.high.label}',
             style: context.text.bodySmall?.copyWith(
               color: SkiftGlassFeatureModal.mutedInk(context),
             ),

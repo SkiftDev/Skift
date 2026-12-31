@@ -69,6 +69,7 @@ import '../spotify/spotify_sync_controller.dart';
 import '../spotify/spotify_web_session_service.dart';
 import '../spotify/youtube_music_playlist_sync_service.dart';
 import '../stats/listening_stats_service.dart';
+import '../support/bug_report_service.dart';
 import 'audio_provider_extensions_controller.dart';
 import '../taste/user_taste_profiler.dart';
 import '../taste/discovery.dart';
@@ -137,7 +138,9 @@ const String _kLyricsFontScaleKey = 'skift_lyrics_font_scale_v1';
 const String _kLyricsAlignmentKey = 'skift_lyrics_alignment_v1';
 const String _kStartupTabIndexKey = 'skift_startup_tab_index_v1';
 const String _kSoundsEnabledKey = 'skift_ui_sounds_enabled_v1';
+const String _kBigSettingsCardsKey = 'skift_big_settings_cards_v1';
 const String _kReduceMotionKey = 'skift_reduce_motion_v1';
+const String kDisableSplashAnimationKey = 'skift_disable_splash_animation_v1';
 const String _kSearchGenreShowcaseKey = 'skift_search_genre_showcase_v1';
 const String _kLibraryShowMoodsGenresKey =
     'skift_library_show_moods_genres_v1';
@@ -216,6 +219,7 @@ const String _kMinxM3eVariantKey = 'skift_minx_m3e_variant_v1';
 const String _kMinxM3eColorSchemeKey = 'skift_minx_m3e_color_scheme_v1';
 const String _kMinxMinimalXExpressiveIconsKey =
     'skift_minx_minimal_x_expressive_icons_v1';
+const String _kClassicCleanModeKey = 'skift_classic_clean_mode_v1';
 const String _kNavigationBarStyleKey = 'skift_navigation_bar_style_v1';
 const String _kClassicNavBarSurfaceKey = 'skift_classic_nav_bar_surface_v1';
 const String _kClassicNavBarToneKey = 'skift_classic_nav_bar_tone_v1';
@@ -617,7 +621,9 @@ class AppSettingsState {
   AppSettingsState({
     this.hapticsEnabled = true,
     this.soundsEnabled = false,
+    this.bigSettingsCards = false,
     this.reduceMotion = false,
+    this.disableSplashAnimation = false,
     this.searchGenreShowcaseEnabled = true,
     this.libraryShowMoodsGenres = true,
     this.offlineMode = false,
@@ -661,8 +667,8 @@ class AppSettingsState {
     this.cardStackShowPalettePicker = true,
     this.cardStackShowSignalCapsule = true,
     bool minimalColorScheme = true,
-    MinimalFeatureColor minimalToggleColor = MinimalFeatureColor.emeraldGreen,
-    MinimalFeatureColor minimalAudioOutputColor = MinimalFeatureColor.emeraldGreen,
+    MinimalFeatureColor minimalToggleColor = MinimalFeatureColor.defaultToggle,
+    MinimalFeatureColor minimalAudioOutputColor = MinimalFeatureColor.defaultAudioOutput,
     AppColorScheme colorScheme = AppColorScheme.sunsetPeach,
     this.fixedUsbVolGuardEnabled = true,
     this.fixedUsbVolAutoPause = true,
@@ -677,6 +683,7 @@ class AppSettingsState {
     this.minxM3eVariant = MinxM3eVariant.minimalX,
     this.minxM3eColorScheme = MinxM3eColorScheme.iris,
     this.minxMinimalXExpressiveIcons = false,
+    this.classicCleanMode = false,
     NavigationBarStyle navigationBarStyle = NavigationBarStyle.floatingPill,
     ClassicNavBarSurface classicNavBarSurface = ClassicNavBarSurface.liquidGlass,
     ClassicNavBarTone classicNavBarTone = ClassicNavBarTone.gray,
@@ -745,7 +752,9 @@ class AppSettingsState {
 
   final bool hapticsEnabled;
   final bool soundsEnabled;
+  final bool bigSettingsCards;
   final bool reduceMotion;
+  final bool disableSplashAnimation;
   final bool searchGenreShowcaseEnabled;
   final bool libraryShowMoodsGenres;
   final bool offlineMode;
@@ -853,6 +862,7 @@ class AppSettingsState {
   final MinxM3eVariant minxM3eVariant;
   final MinxM3eColorScheme minxM3eColorScheme;
   final bool minxMinimalXExpressiveIcons;
+  final bool classicCleanMode;
   final NavigationBarStyle _navigationBarStyle;
   NavigationBarStyle get navigationBarStyle =>
       uiStyle.isAppleX ? NavigationBarStyle.floatingPill : _navigationBarStyle;
@@ -940,7 +950,9 @@ class AppSettingsState {
   AppSettingsState copyWith({
     bool? hapticsEnabled,
     bool? soundsEnabled,
+    bool? bigSettingsCards,
     bool? reduceMotion,
+    bool? disableSplashAnimation,
     bool? searchGenreShowcaseEnabled,
     bool? libraryShowMoodsGenres,
     bool? offlineMode,
@@ -1002,6 +1014,7 @@ class AppSettingsState {
     MinxM3eVariant? minxM3eVariant,
     MinxM3eColorScheme? minxM3eColorScheme,
     bool? minxMinimalXExpressiveIcons,
+    bool? classicCleanMode,
     NavigationBarStyle? navigationBarStyle,
     ClassicNavBarSurface? classicNavBarSurface,
     ClassicNavBarTone? classicNavBarTone,
@@ -1055,7 +1068,10 @@ class AppSettingsState {
     return AppSettingsState(
       hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
       soundsEnabled: soundsEnabled ?? this.soundsEnabled,
+      bigSettingsCards: bigSettingsCards ?? this.bigSettingsCards,
       reduceMotion: reduceMotion ?? this.reduceMotion,
+      disableSplashAnimation:
+          disableSplashAnimation ?? this.disableSplashAnimation,
       searchGenreShowcaseEnabled:
           searchGenreShowcaseEnabled ?? this.searchGenreShowcaseEnabled,
       libraryShowMoodsGenres:
@@ -1140,6 +1156,7 @@ class AppSettingsState {
       minxM3eColorScheme: minxM3eColorScheme ?? this.minxM3eColorScheme,
       minxMinimalXExpressiveIcons:
           minxMinimalXExpressiveIcons ?? this.minxMinimalXExpressiveIcons,
+      classicCleanMode: classicCleanMode ?? this.classicCleanMode,
       navigationBarStyle: navigationBarStyle ?? _navigationBarStyle,
       classicNavBarSurface: classicNavBarSurface ?? _classicNavBarSurface,
       classicNavBarTone: classicNavBarTone ?? _classicNavBarTone,
@@ -1243,7 +1260,10 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
       state = state.copyWith(
         hapticsEnabled: prefs.getBool(_kHapticsEnabledKey) ?? true,
         soundsEnabled: prefs.getBool(_kSoundsEnabledKey) ?? false,
+        bigSettingsCards: prefs.getBool(_kBigSettingsCardsKey) ?? false,
         reduceMotion: prefs.getBool(_kReduceMotionKey) ?? false,
+        disableSplashAnimation:
+            prefs.getBool(kDisableSplashAnimationKey) ?? false,
         searchGenreShowcaseEnabled:
             prefs.getBool(_kSearchGenreShowcaseKey) ?? true,
         libraryShowMoodsGenres:
@@ -1338,10 +1358,10 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
             prefs.getBool(_kCardStackShowSignalCapsuleKey) ?? true,
         minimalColorScheme: prefs.getBool(_kMinimalColorSchemeKey) ?? true,
         minimalToggleColor: MinimalFeatureColor.fromId(
-          prefs.getString(_kMinimalToggleColorKey),
+          prefs.getString(_kMinimalToggleColorKey) ?? MinimalFeatureColor.defaultToggle.id,
         ),
         minimalAudioOutputColor: MinimalFeatureColor.fromId(
-          prefs.getString(_kMinimalAudioOutputColorKey),
+          prefs.getString(_kMinimalAudioOutputColorKey) ?? MinimalFeatureColor.defaultAudioOutput.id,
         ),
         colorScheme: AppColorScheme.fromId(
           prefs.getString(_kAppColorSchemeKey),
@@ -1377,6 +1397,7 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
         ),
         minxMinimalXExpressiveIcons:
             prefs.getBool(_kMinxMinimalXExpressiveIconsKey) ?? false,
+        classicCleanMode: prefs.getBool(_kClassicCleanModeKey) ?? false,
         navigationBarStyle: NavigationBarStyle.fromId(
           prefs.getString(_kNavigationBarStyleKey),
         ),
@@ -1493,9 +1514,28 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
     await _saveBool(_kSoundsEnabledKey, enabled);
   }
 
+  Future<void> setBigSettingsCards(bool enabled) async {
+    state = state.copyWith(bigSettingsCards: enabled);
+    await _saveBool(_kBigSettingsCardsKey, enabled);
+  }
+
+  static Future<bool> loadDisableSplashAnimation() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(kDisableSplashAnimationKey) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> setReduceMotion(bool enabled) async {
     state = state.copyWith(reduceMotion: enabled);
     await _saveBool(_kReduceMotionKey, enabled);
+  }
+
+  Future<void> setDisableSplashAnimation(bool enabled) async {
+    state = state.copyWith(disableSplashAnimation: enabled);
+    await _saveBool(kDisableSplashAnimationKey, enabled);
   }
 
   Future<void> setSearchGenreShowcaseEnabled(bool enabled) async {
@@ -2062,6 +2102,12 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
     await _saveBool(_kMinxMinimalXExpressiveIconsKey, enabled);
   }
 
+  Future<void> setClassicCleanMode(bool enabled) async {
+    if (state.classicCleanMode == enabled) return;
+    state = state.copyWith(classicCleanMode: enabled);
+    await _saveBool(_kClassicCleanModeKey, enabled);
+  }
+
   Future<void> setIconFamily(AppIconFamily iconFamily) async {
     if (state.uiStyle.isAppleX) return;
     if (state.iconFamily == iconFamily) return;
@@ -2469,7 +2515,9 @@ class AppSettingsNotifier extends StateNotifier<AppSettingsState> {
       const keysToClear = <String>[
         _kHapticsEnabledKey,
         _kSoundsEnabledKey,
+        _kBigSettingsCardsKey,
         _kReduceMotionKey,
+        kDisableSplashAnimationKey,
         _kSearchGenreShowcaseKey,
         _kLibraryShowMoodsGenresKey,
         _kCarDapModeKey,
@@ -2988,6 +3036,18 @@ class AudioFxNotifier extends StateNotifier<AudioFxState> {
                     .map((e) => (e as num).toDouble().clamp(-15.0, 15.0))
                     .toList()
                 : null;
+        final sourceHz = peqPrefs?['graphicSourceHz'];
+        final sourceDb = peqPrefs?['graphicSourceDb'];
+        final source = sourceHz is List && sourceDb is List &&
+                GraphicEqLayouts.validCount(sourceHz.length) &&
+                sourceHz.length == sourceDb.length &&
+                sourceHz.every((v) => v is num && v.isFinite && v > 0) &&
+                sourceDb.every((v) => v is num && v.isFinite && v.abs() <= 15)
+            ? (
+                centers: List<double>.unmodifiable(sourceHz.map((v) => (v as num).toDouble())),
+                gains: List<double>.unmodifiable(sourceDb.map((v) => (v as num).toDouble())),
+              )
+            : null;
         final nextPeqBands =
             peqPrefs != null && peqPrefs['parametricBands'] is List
                 ? (peqPrefs['parametricBands'] as List)
@@ -3099,6 +3159,7 @@ class AudioFxNotifier extends StateNotifier<AudioFxState> {
           savedPresets: savedPresetsList,
           selectedAutoEq: hydratedAutoEq ?? state.selectedAutoEq,
           autoEqEnabled: peqPrefs?['autoEqEnabled'] != false,
+          soundLabFxEnabled: peqPrefs?['soundLabFxEnabled'] != false,
           lab: hydratedLab,
           presetSource: peqPrefs?['presetSource'] as String?,
           bassGainDb: (peqPrefs?['bassGainDb'] as num?)?.toDouble(),
@@ -3129,6 +3190,7 @@ class AudioFxNotifier extends StateNotifier<AudioFxState> {
           graphicBandCount: nextCount,
           eqBands: nextEq10,
           graphicBands: nextGraphicBands,
+          graphicSource: source,
           parametricBands: nextPeqBands,
           preampDb: peqPrefs != null
               ? ((peqPrefs['preampDb'] as num?)?.toDouble() ?? 0.0)
@@ -3313,6 +3375,7 @@ class AudioFxNotifier extends StateNotifier<AudioFxState> {
           jsonEncode(<String, dynamic>{
             'equ5SchemaVersion': 3,
             'autoEqEnabled': state.autoEqEnabled,
+            'soundLabFxEnabled': state.soundLabFxEnabled,
             'lab': state.lab.toJson(),
             'presetSource': state.presetSource,
             'bassGainDb': state.bassGainDb,
@@ -3330,6 +3393,10 @@ class AudioFxNotifier extends StateNotifier<AudioFxState> {
             'activeSavedPresetId': state.activeSavedPresetId,
             'graphicBandCount': state.graphicBandCount,
             'graphicBands': state.activeGraphicGains,
+            if (state.graphicSource case final source?) ...{
+              'graphicSourceHz': source.centers,
+              'graphicSourceDb': source.gains,
+            },
             'parametricBands': state.parametricBands
                 .map((b) => b.toJson())
                 .toList(growable: false),
@@ -3378,6 +3445,18 @@ class AudioFxNotifier extends StateNotifier<AudioFxState> {
   void toggleMasterBypass([bool? force]) {
     final next = force ?? !state.masterBypass;
     state = state.copyWith(masterBypass: next);
+    _syncToPlayer();
+  }
+
+  /// Enables or disables Sound Lab creative FX independently of EQ, AutoEQ,
+  /// Tone shelves, and clipping protection (Auto-Preamp / True-Peak Limiter).
+  void setSoundLabFxEnabled(bool enabled) {
+    if (state.soundLabFxEnabled == enabled && !state.masterBypass) return;
+    state = state.copyWith(
+      soundLabFxEnabled: enabled,
+      masterBypass: enabled && state.masterBypass ? false : state.masterBypass,
+    );
+    unawaited(_persistSkiftEqSettings());
     _syncToPlayer();
   }
 
@@ -4321,11 +4400,15 @@ class AudioFxNotifier extends StateNotifier<AudioFxState> {
         state.lab.graphicCustom == custom) return;
     final lab = state.lab.copyWith(graphicCustom: custom);
     final centers = lab.centers(GraphicEqLayouts.freqsForCount(bandCount));
-    final resampled = GraphicEqLayouts.resampleCurve(
-      sourceFreqs: state.graphicCenters,
-      sourceGains: state.activeGraphicGains,
-      targetFreqs: centers,
-    );
+    final source = state.graphicSource ??
+        (centers: state.graphicCenters, gains: state.activeGraphicGains);
+    final resampled = listEquals(source.centers, centers)
+        ? source.gains
+        : GraphicEqLayouts.resampleCurve(
+            sourceFreqs: source.centers,
+            sourceGains: source.gains,
+            targetFreqs: centers,
+          );
     final eq10 = bandCount == 10
         ? resampled
         : GraphicEqLayouts.resampleCurve(
@@ -4337,6 +4420,7 @@ class AudioFxNotifier extends StateNotifier<AudioFxState> {
       eqMode: EqMode.graphic,
       lab: lab,
       graphicBandCount: bandCount,
+      graphicSource: source,
       graphicBands: resampled,
       eqBands: eq10,
     );
@@ -4354,6 +4438,7 @@ class AudioFxNotifier extends StateNotifier<AudioFxState> {
             sourceGains: preset.gains,
             targetFreqs: targetFreqs,
           );
+    final defaults = AudioFxState();
     state = state.copyWith(
       eqEnabled: true,
       eqMode: EqMode.graphic,
@@ -4362,19 +4447,17 @@ class AudioFxNotifier extends StateNotifier<AudioFxState> {
       clearActiveSavedPreset: true,
       eqBands: List<double>.from(preset.gains),
       graphicBands: resampled,
-      toneEnabled: preset.toneEnabled ?? state.toneEnabled,
-      bassGainDb: preset.bassGainDb ?? state.bassGainDb,
-      trebleGainDb: preset.trebleGainDb ?? state.trebleGainDb,
-      bassFreqHz: preset.bassFreqHz ?? state.bassFreqHz,
-      bassQ: preset.bassQ ?? state.bassQ,
-      trebleFreqHz: preset.trebleFreqHz ?? state.trebleFreqHz,
-      trebleQ: preset.trebleQ ?? state.trebleQ,
-      preampDb:
-          preset.preampDb ?? (preset == EqPreset.flat ? 0.0 : state.preampDb),
-      autoPreamp: preset.autoPreamp ??
-          (preset == EqPreset.flat ? false : state.autoPreamp),
-      limiterEnabled: preset.limiterEnabled ?? state.limiterEnabled,
-      limiterThresholdDb: preset.limiterThresholdDb ?? state.limiterThresholdDb,
+      toneEnabled: preset.toneEnabled ?? defaults.toneEnabled,
+      bassGainDb: preset.bassGainDb ?? defaults.bassGainDb,
+      trebleGainDb: preset.trebleGainDb ?? defaults.trebleGainDb,
+      bassFreqHz: preset.bassFreqHz ?? defaults.bassFreqHz,
+      bassQ: preset.bassQ ?? defaults.bassQ,
+      trebleFreqHz: preset.trebleFreqHz ?? defaults.trebleFreqHz,
+      trebleQ: preset.trebleQ ?? defaults.trebleQ,
+      preampDb: preset.preampDb ?? defaults.preampDb,
+      autoPreamp: preset.autoPreamp ?? defaults.autoPreamp,
+      limiterEnabled: preset.limiterEnabled ?? defaults.limiterEnabled,
+      limiterThresholdDb: preset.limiterThresholdDb ?? defaults.limiterThresholdDb,
     );
     unawaited(_persistSkiftEqSettings());
     _syncToPlayer();
@@ -7637,6 +7720,10 @@ Future<void> reloadAllCloudSyncedProviders(Ref ref) async {
 }
 
 /// Global reactive authentication state hydrated from encrypted on-device storage.
+final bugReportServiceProvider = Provider<BugReportService>((ref) {
+  return BugReportService(config: ref.watch(appConfigProvider));
+});
+
 final authProvider = StateNotifierProvider<AuthController, AuthState>((ref) {
   return AuthController(
     ref.read(authServiceProvider),

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'classic_lab_style.dart';
 
 import '../../../core/models/audio_fx_state.dart';
 import '../../../core/theme/skift_scroll_behavior.dart';
@@ -702,6 +703,7 @@ class StudioRotaryKnob extends StatefulWidget {
     super.key,
     this.bipolar = false,
     this.size = 54,
+    this.faceBuilder,
     this.showPercent = true,
     this.percentText,
   });
@@ -714,6 +716,8 @@ class StudioRotaryKnob extends StatefulWidget {
   final double defaultValue;
   final Color accent;
   final ValueChanged<double> onChanged;
+  /// Optional face for the Classic dashboard. Gestures stay on the same control.
+  final Widget Function(double norm, double defaultNorm, bool dragging)? faceBuilder;
   final bool bipolar;
   final double size;
   final bool showPercent;
@@ -867,14 +871,15 @@ class _StudioRotaryKnobState extends State<StudioRotaryKnob> {
         ? ((widget.defaultValue - widget.min) / span).clamp(0.0, 1.0)
         : 0.0;
     final active = (widget.value - widget.defaultValue).abs() > span * 0.008;
-    final readable = isDark
+    final style = ClassicLabStyle.of(context);
+    final readable = style?.accent ?? (isDark
         ? widget.accent
         : HSLColor.fromColor(widget.accent)
             .withLightness(
               (HSLColor.fromColor(widget.accent).lightness * 0.58)
                   .clamp(0.22, 0.42),
             )
-            .toColor();
+            .toColor());
 
     final isPlainPercent = widget.valueText.trim().endsWith('%');
     final resolvedPercent = widget.percentText ??
@@ -942,19 +947,20 @@ class _StudioRotaryKnobState extends State<StudioRotaryKnob> {
           },
         ),
       },
-      child: Column(
+      child: widget.faceBuilder?.call(norm, defaultNorm, _isDragging) ?? Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           RepaintBoundary(
             child: AnimatedScale(
               scale: _isDragging ? 1.09 : 1.0,
-              duration: const Duration(milliseconds: 105),
+              duration: style?.still == true ? Duration.zero : const Duration(milliseconds: 105),
               curve: Curves.easeOutCubic,
               child: SizedBox(
                 width: widget.size,
                 height: widget.size,
                 child: CustomPaint(
                   painter: _RotaryKnobPainter(
+                    classic: style != null,
                     norm: norm,
                     defaultNorm: defaultNorm,
                     bipolar: widget.bipolar,
@@ -973,7 +979,7 @@ class _StudioRotaryKnobState extends State<StudioRotaryKnob> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: context.text.bodySmall?.copyWith(
-              fontSize: 9.8,
+              fontSize: style != null ? 12 : 9.8,
               fontWeight: FontWeight.w700,
               color: (active || _isDragging) ? tokens.ink : tokens.inkMuted,
               letterSpacing: -0.1,
@@ -989,8 +995,8 @@ class _StudioRotaryKnobState extends State<StudioRotaryKnob> {
               decoration: BoxDecoration(
                 color: _isDragging
                     ? readable.withAlpha(isDark ? 36 : 26)
-                    : (isDark ? const Color(0xFF07060B) : tokens.canvas),
-                borderRadius: BorderRadius.circular(5),
+                    : (style != null ? tokens.surfaceHigh : isDark ? const Color(0xFF07060B) : tokens.canvas),
+                borderRadius: BorderRadius.circular(style != null ? 12 : 5),
                 border: Border.all(
                   color: _isDragging
                       ? readable
@@ -1008,7 +1014,7 @@ class _StudioRotaryKnobState extends State<StudioRotaryKnob> {
                 overflow: TextOverflow.ellipsis,
                 style: SkiftTheme.mono(
                   color: (active || _isDragging) ? readable : tokens.inkMuted,
-                  size: 8.8,
+                  size: style != null ? 10.5 : 8.8,
                   weight: FontWeight.w800,
                 ),
               ),
@@ -1024,7 +1030,7 @@ class _StudioRotaryKnobState extends State<StudioRotaryKnob> {
                 color: (active || _isDragging)
                     ? tokens.ink.withAlpha(185)
                     : tokens.inkMuted.withAlpha(160),
-                size: 7.6,
+                size: style != null ? 9 : 7.6,
                 weight: FontWeight.w600,
               ),
             ),
@@ -1605,6 +1611,7 @@ class _StepChipButton extends StatelessWidget {
 
 class _RotaryKnobPainter extends CustomPainter {
   const _RotaryKnobPainter({
+    required this.classic,
     required this.norm,
     required this.defaultNorm,
     required this.bipolar,
@@ -1614,6 +1621,7 @@ class _RotaryKnobPainter extends CustomPainter {
     required this.isDark,
   });
 
+  final bool classic;
   final double norm;
   final double defaultNorm;
   final bool bipolar;
@@ -1625,6 +1633,18 @@ class _RotaryKnobPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
+    if (classic) {
+      final r = size.width / 2;
+      const start = math.pi * .75, sweep = math.pi * 1.5;
+      final ring = Rect.fromCircle(center: center, radius: r - 2);
+      final paint = Paint()..strokeCap = StrokeCap.round..style = PaintingStyle.stroke..strokeWidth = 3.5..color = accent.withAlpha(60);
+      canvas.drawArc(ring, start, sweep, false, paint);
+      canvas.drawArc(ring, start + sweep * defaultNorm, sweep * (norm - defaultNorm), false, paint..color = accent);
+      canvas.drawCircle(center, r * .70, paint..style = PaintingStyle.fill..color = accent.withAlpha(focused ? 255 : 215));
+      final axis = Offset.fromDirection(start + sweep * norm);
+      canvas.drawLine(center + axis * (r * .25), center + axis * (r * .53), paint..color = isDark ? Colors.black : Colors.white);
+      return;
+    }
     final tickOuterR = size.width * 0.485;
     final arcR = size.width * 0.41;
     final moatR = size.width * 0.355;
@@ -1863,7 +1883,8 @@ class _RotaryKnobPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _RotaryKnobPainter oldDelegate) {
-    return oldDelegate.norm != norm ||
+    return oldDelegate.classic != classic ||
+        oldDelegate.norm != norm ||
         oldDelegate.active != active ||
         oldDelegate.focused != focused ||
         oldDelegate.accent != accent ||
@@ -1988,14 +2009,15 @@ class _StudioPrecisionFaderState extends State<StudioPrecisionFader> {
         ? ((widget.defaultValue - widget.min) / span).clamp(0.0, 1.0)
         : 0.0;
     final isModified = (widget.value - widget.defaultValue).abs() > span * 0.008;
-    final readable = isDark
+    final style = ClassicLabStyle.of(context);
+    final readable = style?.accent ?? (isDark
         ? widget.accent
         : HSLColor.fromColor(widget.accent)
             .withLightness(
               (HSLColor.fromColor(widget.accent).lightness * 0.58)
                   .clamp(0.22, 0.42),
             )
-            .toColor();
+            .toColor());
 
     return Padding(
       padding: EdgeInsets.only(bottom: widget.compact ? 5 : 7),
@@ -2010,7 +2032,7 @@ class _StudioPrecisionFaderState extends State<StudioPrecisionFader> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.text.bodySmall?.copyWith(
-                    fontSize: widget.compact ? 10.2 : 11.0,
+                    fontSize: style != null ? 14 : widget.compact ? 10.2 : 11.0,
                     fontWeight: FontWeight.w700,
                     color:
                         (isModified || _isDragging) ? tokens.ink : tokens.inkMuted,
@@ -2047,8 +2069,8 @@ class _StudioPrecisionFaderState extends State<StudioPrecisionFader> {
                   decoration: BoxDecoration(
                     color: _isDragging
                         ? readable.withAlpha(isDark ? 34 : 24)
-                        : (isDark ? const Color(0xFF07060B) : tokens.canvas),
-                    borderRadius: BorderRadius.circular(5),
+                        : (style != null ? tokens.surfaceHigh : isDark ? const Color(0xFF07060B) : tokens.canvas),
+                    borderRadius: BorderRadius.circular(style != null ? 12 : 5),
                     border: Border.all(
                       color: _isDragging
                           ? readable
@@ -2064,7 +2086,7 @@ class _StudioPrecisionFaderState extends State<StudioPrecisionFader> {
                       color: (isModified || _isDragging)
                           ? readable
                           : tokens.inkMuted,
-                      size: widget.compact ? 8.8 : 9.3,
+                      size: style != null ? 11 : widget.compact ? 8.8 : 9.3,
                       weight: FontWeight.w800,
                     ),
                   ),
@@ -2110,10 +2132,11 @@ class _StudioPrecisionFaderState extends State<StudioPrecisionFader> {
                   ),
                 },
                 child: SizedBox(
-                  height: widget.compact ? 24 : 28,
+                  height: style != null ? 40 : widget.compact ? 24 : 28,
                   width: width,
                   child: CustomPaint(
                     painter: _PrecisionFaderPainter(
+                      classic: style != null,
                       norm: norm,
                       defaultNorm: defNorm,
                       bipolar: widget.bipolar,
@@ -2135,6 +2158,7 @@ class _StudioPrecisionFaderState extends State<StudioPrecisionFader> {
 
 class _PrecisionFaderPainter extends CustomPainter {
   const _PrecisionFaderPainter({
+    required this.classic,
     required this.norm,
     required this.defaultNorm,
     required this.bipolar,
@@ -2144,6 +2168,7 @@ class _PrecisionFaderPainter extends CustomPainter {
     required this.isDark,
   });
 
+  final bool classic;
   final double norm;
   final double defaultNorm;
   final bool bipolar;
@@ -2158,6 +2183,13 @@ class _PrecisionFaderPainter extends CustomPainter {
     const pad = 8.5;
     final usableW = (size.width - pad * 2).clamp(1.0, double.infinity);
 
+    if (classic) {
+      final x = pad + usableW * norm;
+      canvas.drawLine(Offset(pad, cy), Offset(size.width - pad, cy), Paint()..color = accent.withAlpha(50)..strokeCap = StrokeCap.round..strokeWidth = 10);
+      canvas.drawLine(Offset(pad + usableW * (bipolar ? defaultNorm : 0), cy), Offset(x, cy), Paint()..color = accent..strokeCap = StrokeCap.round..strokeWidth = 10);
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(x, cy), width: focused ? 12 : 9, height: focused ? 36 : 30), const Radius.circular(6)), Paint()..color = accent);
+      return;
+    }
     // 17 precision dB-style scale ticks above & below the recessed slot
     for (var i = 0; i <= 16; i++) {
       final tx = pad + usableW * (i / 16.0);
@@ -2303,7 +2335,8 @@ class _PrecisionFaderPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _PrecisionFaderPainter oldDelegate) {
-    return oldDelegate.norm != norm ||
+    return oldDelegate.classic != classic ||
+        oldDelegate.norm != norm ||
         oldDelegate.active != active ||
         oldDelegate.focused != focused ||
         oldDelegate.accent != accent ||

@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
+import 'classic_lab_style.dart';
 
 import '../../../core/audio/audio_output_service.dart';
 import '../../../core/audio/sound_lab_telemetry.dart';
@@ -32,12 +33,13 @@ class SkiftCompositeResponseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final muted=SoundLabMinimalPalette.subtleText(context);
     final lab=SoundLabSession.of(context);
+    final studio=ClassicLabStyle.of(context);
     return GestureDetector(
       onTap:onTap,behavior:HitTestBehavior.opaque,
       child:Container(
         padding:const EdgeInsets.fromLTRB(14,10,14,6),
         decoration:BoxDecoration(
-          color: Theme.of(context).brightness == Brightness.dark
+          color: studio != null ? Color.alphaBlend(accent.withAlpha(22),context.tokens.surface) : Theme.of(context).brightness == Brightness.dark
               ? SoundLabMinimalPalette.capsuleFill(context)
               : SoundLabMinimalPalette.lightCard,
           borderRadius:BorderRadius.circular(20),border:Border.all(color:accent.withAlpha(70)),),
@@ -564,6 +566,13 @@ class SkiftMultiBandFaderDeck extends StatelessWidget {
     final hairline = SoundLabMinimalPalette.hairline(context);
     final muted = SoundLabMinimalPalette.subtleText(context);
     final freqs = centers ?? GraphicEqLayouts.freqsForCount(bandCount);
+    const slotWidth = 34.0;
+    const gap = 6.0;
+    const dividerPad = 8.0;
+    const dividerWidth = 1.0;
+    const trimWidth = 40.0;
+    final fullWidth = freqs.length * (slotWidth + gap) - gap +
+        dividerPad * 2 + dividerWidth + trimWidth;
     final needsScroll = bandCount > 10;
 
     return Container(
@@ -577,32 +586,12 @@ class SkiftMultiBandFaderDeck extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '$bandCount-BAND ISO (±15 dB)',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: SkiftTheme.mono(
-                    color: muted,
-                    size: 9.4,
-                    weight: FontWeight.w700,
-                    letterSpacing: 0.65,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                needsScroll ? 'SLIDE ↔' : 'DRAG ↕',
-                maxLines: 1,
-                style: SkiftTheme.mono(
-                  color: muted.withAlpha(180),
-                  size: 8.8,
-                  weight: FontWeight.w600,
-                ),
-              ),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) => EqFaderHeader(
+              title: '$bandCount-BAND ISO (\u00b115 dB)',
+              muted: muted,
+              scrollable: needsScroll && constraints.maxWidth < fullWidth,
+            ),
           ),
           const SizedBox(height: 12),
           SizedBox(
@@ -615,9 +604,9 @@ class SkiftMultiBandFaderDeck extends StatelessWidget {
                           scrollDirection: Axis.horizontal,
                           physics: const BouncingScrollPhysics(),
                           itemCount: freqs.length,
-                          separatorBuilder: (_, __) => const SizedBox(width: 6),
+                          separatorBuilder: (_, __) => const SizedBox(width: gap),
                           itemBuilder: (_, i) => SizedBox(
-                            width: 34,
+                            width: slotWidth,
                             child: _VerticalBandFader(
                               plusKey: Key('eq_multi_band_${i}_plus'),
                               minusKey: Key('eq_multi_band_${i}_minus'),
@@ -646,12 +635,12 @@ class SkiftMultiBandFaderDeck extends StatelessWidget {
                         ),
                 ),
                 Container(
-                  width: 1,
-                  margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+                  width: dividerWidth,
+                  margin: const EdgeInsets.symmetric(horizontal: dividerPad, vertical: 14),
                   color: hairline,
                 ),
                 SizedBox(
-                  width: 40,
+                  width: trimWidth,
                   child: _VerticalBandFader(
                     plusKey: const Key('eq_multi_preamp_plus'),
                     minusKey: const Key('eq_multi_preamp_minus'),
@@ -1336,9 +1325,14 @@ class SystemWideEqSectionBody extends ConsumerWidget {
               : Column(
                   children: [
                     for (var i = 0; i < sys.knownApps.length; i++) ...[
-                      if (i > 0) Divider(height: 1, color: hairline),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
+                      if (i > 0 && ClassicLabStyle.of(context) == null) Divider(height: 1, color: hairline),
+                      Container(
+                        margin: ClassicLabStyle.of(context) == null ? null : const EdgeInsets.only(bottom: 7),
+                        decoration: ClassicLabStyle.of(context) == null ? null : BoxDecoration(
+                          color: sys.knownApps[i].isActive ? accent.withAlpha(30) : context.tokens.surfaceHigh,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        padding: EdgeInsets.symmetric(vertical: 10, horizontal: ClassicLabStyle.of(context) == null ? 0 : 10),
                         child: Row(
                           children: [
                             _TrackedAppIcon(

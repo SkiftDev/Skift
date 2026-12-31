@@ -1,3 +1,4 @@
+import '../../shared/widgets/classic_backdrop.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -20,6 +21,7 @@ import '../discovery/smart_playlists_page.dart';
 import '../stats/listening_journal_page.dart';
 import '../../core/share/music_share_service.dart';
 import '../../core/theme/skift_scroll_behavior.dart';
+import '../../shared/widgets/classic_heading.dart';
 import '../../core/theme/skift_theme.dart';
 import '../../shared/widgets/animated_playing_bars.dart';
 import '../../shared/widgets/classic_settings_icons.dart';
@@ -42,6 +44,7 @@ import 'widgets/library_motion.dart';
 import 'widgets/minx_library_view.dart';
 import 'widgets/library_artwork.dart';
 import 'widgets/library_collection.dart';
+import 'widgets/library_search_bar.dart';
 import 'widgets/collection_hero.dart';
 import 'widgets/playlist_detail_page.dart';
 import 'widgets/spotify_playlists_section.dart';
@@ -123,6 +126,13 @@ enum _LibrarySortOrder {
 
 class _ExploreScreenState extends ConsumerState<_LibraryBody> {
   LibraryTab? _openedSection;
+  LibraryTab? _pressedSection;
+
+  void _endSectionPreview() {
+    if (mounted && _pressedSection != null) {
+      setState(() => _pressedSection = null);
+    }
+  }
   int _handledOpenSeq = 0;
   String? _selectedMood;
   String _hubQuery = '';
@@ -161,6 +171,7 @@ class _ExploreScreenState extends ConsumerState<_LibraryBody> {
       _sectionQuery = '';
       _sortOrder = _LibrarySortOrder.recent;
       _openedSection = tab;
+      _pressedSection = null;
     });
     ref.read(libraryTabProvider.notifier).state = tab;
   }
@@ -970,24 +981,14 @@ class _ExploreScreenState extends ConsumerState<_LibraryBody> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Expanded(
+                const Expanded(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          'Library',
-                          style: context.text.headlineLarge?.copyWith(
-                            fontFamily: 'Urbanist',
-                            color: fg,
-                            fontSize: 28,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.7,
-                            height: 1.05,
-                          ),
-                        ),
+                        ClassicHeading('Library', size: 42),
                       ],
                     ),
                   ),
@@ -1181,24 +1182,6 @@ class _ExploreScreenState extends ConsumerState<_LibraryBody> {
                       ),
                     ),
                 ] else ...[
-                  if (allLibraryTracks.isNotEmpty)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 18),
-                        child: LibraryPlaybackActions(
-                          onPlay: () {
-                            HapticFeedback.mediumImpact();
-                            ref
-                                .read(audioControllerProvider.notifier)
-                                .playTrack(
-                                  recentlyAdded.first,
-                                  queue: recentlyAdded,
-                                );
-                          },
-                          onShuffle: () => playShuffled(allLibraryTracks),
-                        ),
-                      ),
-                    ),
                   SliverToBoxAdapter(
                     child: LibraryMenu(
                       counts: {
@@ -1211,6 +1194,23 @@ class _ExploreScreenState extends ConsumerState<_LibraryBody> {
                         LibraryTab.soundcloud: savedSoundCloud.length,
                       },
                       onOpen: _openClassicSection,
+                      onPrepareEnd: _endSectionPreview,
+                      onPrepare: (section) {
+                        if (context.tokens.isClassic && !reduceMotion &&
+                            !MediaQuery.disableAnimationsOf(context)) {
+                          setState(() => _pressedSection = section);
+                        }
+                        final cover = collectionCover(tracksFor(section));
+                        if (cover == null) return;
+                        unawaited(
+                          TrackArtwork.prewarmTracks(
+                            context,
+                            [cover],
+                            displaySizes: [MediaQuery.sizeOf(context).width, 192],
+                            prewarmAdaptiveColors: true,
+                          ),
+                        );
+                      },
                       onSmart: () => SmartPlaylistsPage.show(context),
                       onJournal: () => ListeningJournalPage.show(context),
                       onSessions: () => PlaybackSessionsSheet.show(context),
@@ -1494,7 +1494,7 @@ class _ExploreScreenState extends ConsumerState<_LibraryBody> {
             ),
           ),
         ],
-      );
+      ).withClassicArt(context);
     }
 
     Widget buildClassicStandaloneSection(LibraryTab section) {
@@ -2102,6 +2102,9 @@ class _ExploreScreenState extends ConsumerState<_LibraryBody> {
               child: buildClassicRootHub(),
             ),
             section: openedSection,
+            preview: openedSection == null && _pressedSection != null
+                ? buildClassicStandaloneSection(_pressedSection!)
+                : null,
             reduceMotion:
                 reduceMotion || MediaQuery.disableAnimationsOf(context),
             detail: openedSection == null
@@ -2408,7 +2411,7 @@ class _ClassicHubSectionLabel extends StatelessWidget {
   }
 }
 
-class _ClassicSectionSearchBar extends StatefulWidget {
+class _ClassicSectionSearchBar extends StatelessWidget {
   const _ClassicSectionSearchBar({
     required this.hintText,
     required this.onChanged,
@@ -2419,93 +2422,12 @@ class _ClassicSectionSearchBar extends StatefulWidget {
   final ValueChanged<String> onChanged;
 
   @override
-  State<_ClassicSectionSearchBar> createState() =>
-      _ClassicSectionSearchBarState();
-}
-
-class _ClassicSectionSearchBarState extends State<_ClassicSectionSearchBar> {
-  final TextEditingController _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final fg = SoundLabMinimalPalette.primaryText(context);
-    final muted = SoundLabMinimalPalette.subtleText(context);
-    final hairline = SoundLabMinimalPalette.hairline(context);
-
-    return Container(
-      height: 42,
-      padding: const EdgeInsets.symmetric(horizontal: 13),
-      decoration: BoxDecoration(
-        color:
-            isDark ? const Color(0xFF0E0F13) : SoundLabMinimalPalette.lightCard,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isDark ? Colors.white.withAlpha(15) : hairline,
-          width: 0.75,
-        ),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.search_rounded, size: 18, color: muted),
-          const SizedBox(width: 8),
-          Expanded(
-            child: TextField(
-              key: const Key('classic_lib_search_input'),
-              controller: _controller,
-              onChanged: widget.onChanged,
-              maxLines: 1,
-              textAlignVertical: TextAlignVertical.center,
-              style: context.text.bodyMedium?.copyWith(
-                color: fg,
-                fontSize: 13.5,
-                height: 1.25,
-              ),
-              decoration: InputDecoration(
-                isDense: true,
-                isCollapsed: true,
-                filled: false,
-                fillColor: Colors.transparent,
-                contentPadding: EdgeInsets.zero,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                disabledBorder: InputBorder.none,
-                hintText: widget.hintText,
-                hintStyle: context.text.bodyMedium?.copyWith(
-                  color: muted.withAlpha(165),
-                  fontSize: 13.5,
-                  height: 1.25,
-                ),
-              ),
-            ),
-          ),
-          ValueListenableBuilder<TextEditingValue>(
-            valueListenable: _controller,
-            builder: (context, value, _) {
-              if (value.text.isEmpty) return const SizedBox.shrink();
-              return GestureDetector(
-                key: const Key('classic_lib_search_clear'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  _controller.clear();
-                  widget.onChanged('');
-                },
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: Icon(Icons.close_rounded, size: 16, color: muted),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
+    return LibrarySearchBar(
+      hintText: hintText,
+      onChanged: onChanged,
+      inputKey: const Key('classic_lib_search_input'),
+      clearKey: const Key('classic_lib_search_clear'),
     );
   }
 }

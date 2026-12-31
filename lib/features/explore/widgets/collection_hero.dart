@@ -1,3 +1,4 @@
+import '../../../shared/widgets/classic_heading.dart';
 import 'dart:math' as math;
 
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
@@ -10,6 +11,7 @@ import '../../../core/providers/skift_providers.dart';
 import '../../../core/theme/cover_color_extractor.dart';
 import '../../../core/theme/skift_theme.dart';
 import '../../../shared/widgets/animated_playing_bars.dart';
+import '../../../shared/widgets/inline_svg_icons.dart';
 import '../../../shared/widgets/minx_m3e_kit.dart';
 import '../../../shared/widgets/skift_liquid_glass_surface.dart';
 import '../../../shared/widgets/track_artwork.dart';
@@ -666,10 +668,16 @@ class CollectionHero extends StatelessWidget {
                                           color: Colors.white.withAlpha(160),
                                         ),
                                       ),
-                                      Icon(
-                                        Icons.waves_rounded,
-                                        size: 13.5,
-                                        color: Colors.white.withAlpha(196),
+                                      buildInlineOrAssetSvg(
+                                        'assets/icons/apple_lossless.svg',
+                                        key: const Key(
+                                          'apple_x_collection_lossless_logo',
+                                        ),
+                                        size: 19,
+                                        colorFilter: ColorFilter.mode(
+                                          Colors.white.withAlpha(196),
+                                          BlendMode.srcIn,
+                                        ),
                                       ),
                                       Text(
                                         'Lossless',
@@ -830,6 +838,10 @@ class CollectionHero extends StatelessWidget {
     final label = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (context.tokens.isClassic) ...[
+          const ClassicBloom(size: 22),
+          const SizedBox(width: 8),
+        ],
         if (pinned)
           const Icon(Icons.push_pin_rounded, size: 17, color: Colors.white),
         Flexible(
@@ -926,7 +938,7 @@ class CollectionHero extends StatelessWidget {
                   ),
                 ),
               ),
-              if (!motionOff || lead == null)
+              if (lead == null || (!motionOff && !context.tokens.isClassic))
                 Positioned.fill(
                   child: IgnorePointer(
                     child: motionOff
@@ -991,6 +1003,25 @@ class CollectionHero extends StatelessWidget {
                   child: ColoredBox(color: pageCanvas),
                 ),
               ),
+              if (context.tokens.isClassic && pageCanvas.computeLuminance() > .5)
+                Positioned(
+                  top: height - 80,
+                  left: 0,
+                  right: 0,
+                  height: 200,
+                  child: const IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Colors.transparent, Colors.black54, Colors.black54, Colors.transparent],
+                          stops: [0, .4, .75, 1],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 580),
@@ -1050,6 +1081,7 @@ class CollectionHero extends StatelessWidget {
                           Row(
                             children: [
                               _action(
+                                context,
                                 playKey,
                                 CupertinoIcons.play_fill,
                                 'Play',
@@ -1057,6 +1089,7 @@ class CollectionHero extends StatelessWidget {
                               ),
                               const SizedBox(width: 18),
                               _action(
+                                context,
                                 shuffleKey,
                                 CupertinoIcons.shuffle,
                                 'Shuffle',
@@ -1069,6 +1102,9 @@ class CollectionHero extends StatelessWidget {
                           const SizedBox(height: 14),
                           _Description(
                             key: ValueKey(copy),
+                            ink: context.tokens.isClassic && pageCanvas.computeLuminance() > .5
+                                ? context.tokens.ink
+                                : null,
                             copy: copy,
                             reduceMotion: motionOff,
                           ),
@@ -1086,6 +1122,7 @@ class CollectionHero extends StatelessWidget {
   }
 
   Widget _action(
+    BuildContext context,
     Key key,
     IconData icon,
     String title,
@@ -1097,13 +1134,16 @@ class CollectionHero extends StatelessWidget {
           onPressed: onPressed,
           style: TextButton.styleFrom(
             foregroundColor: const Color(0xFF100D19),
-            backgroundColor: const Color(0xF5FCF8FF),
+            backgroundColor: context.tokens.useClassicPeach && key == playKey
+                ? context.tokens.classicControl
+                : const Color(0xF5FCF8FF),
             disabledBackgroundColor: Colors.white24,
             disabledForegroundColor: Colors.white60,
             minimumSize: const Size(0, 48),
             padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+            shape: context.tokens.isClassic
+                ? const StadiumBorder()
+                : RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
             textStyle: const TextStyle(
               fontFamily: 'Urbanist',
               fontSize: 17,
@@ -1188,6 +1228,7 @@ class _CollectionBackdropState extends State<_CollectionBackdrop> {
             initialData:
                 track == null ? null : CoverColorExtractor.peekCached(track),
             builder: (_, palette) => GluedCoverBlurBackdrop(
+              compactBlur: true,
               track: track,
               artwork: track == null
                   ? CustomPaint(painter: NightCoverPainter(widget.glyph))
@@ -1211,7 +1252,9 @@ class _Description extends StatefulWidget {
     required this.copy,
     required this.reduceMotion,
     this.appleX = false,
+    this.ink,
   });
+  final Color? ink;
   final String copy;
   final bool reduceMotion;
   final bool appleX;
@@ -1233,9 +1276,9 @@ class _DescriptionState extends State<_Description> {
             height: 1.44,
             fontWeight: FontWeight.w400,
           )
-        : const TextStyle(
+        : TextStyle(
             fontFamily: 'Urbanist',
-            color: Color(0xF5FFFFFF),
+            color: widget.ink ?? const Color(0xF5FFFFFF),
             fontSize: 15.5,
             height: 1.45,
             fontWeight: FontWeight.w400,
@@ -1266,7 +1309,7 @@ class _DescriptionState extends State<_Description> {
           _expanded ? 'LESS' : 'MORE',
           style: TextStyle(
             fontFamily: 'Urbanist',
-            color: Colors.white,
+            color: widget.ink ?? Colors.white,
             fontSize: widget.appleX ? 12.5 : 13,
             fontWeight: FontWeight.w700,
             letterSpacing: widget.appleX ? 0.4 : 0.0,
@@ -1359,6 +1402,12 @@ class AppleXTrackRow extends StatelessWidget {
     this.showArtistSubtitle = false,
     this.showTopDivider = false,
     this.showBottomDivider = true,
+    this.themeAware = false,
+    this.deviceCover = false,
+    this.isLoadingCover = false,
+    this.subtitleOverride,
+    this.metaText,
+    this.selected,
     this.onMore,
     this.onLongPress,
     this.moreKey,
@@ -1372,6 +1421,12 @@ class AppleXTrackRow extends StatelessWidget {
   final bool showArtistSubtitle;
   final bool showTopDivider;
   final bool showBottomDivider;
+  final bool themeAware;
+  final bool deviceCover;
+  final bool isLoadingCover;
+  final String? subtitleOverride;
+  final String? metaText;
+  final bool? selected;
   final VoidCallback onTap;
   final VoidCallback? onMore;
   final VoidCallback? onLongPress;
@@ -1379,11 +1434,31 @@ class AppleXTrackRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dividerColor = Colors.white.withAlpha(34);
-    final numberColor =
-        isActive ? kAppleXAccent : Colors.white.withAlpha(156);
-    final titleColor = isActive ? kAppleXAccent : Colors.white;
-    final artist = context.musicArtist(track.artist);
+    final tokens = context.tokens;
+    final useTheme = themeAware && !tokens.isAppleX;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = useTheme
+        ? (isDark ? tokens.accent : tokens.ink)
+        : kAppleXAccent;
+    final dividerColor = useTheme
+        ? tokens.ink.withAlpha(isDark ? 30 : 24)
+        : Colors.white.withAlpha(34);
+    final numberColor = isActive
+        ? accent
+        : (useTheme ? tokens.inkMuted : Colors.white.withAlpha(156));
+    final titleColor = isActive
+        ? accent
+        : (useTheme ? tokens.ink : Colors.white);
+    final subtitleColor =
+        useTheme ? tokens.inkMuted : Colors.white.withAlpha(148);
+    final dotColor = useTheme
+        ? tokens.inkMuted.withAlpha(170)
+        : Colors.white.withAlpha(122);
+    final moreColor =
+        useTheme ? tokens.ink.withAlpha(186) : Colors.white.withAlpha(186);
+    final artist = subtitleOverride ?? context.musicArtist(track.artist);
+    final showSubtitle = (showArtistSubtitle || subtitleOverride != null) &&
+        artist.isNotEmpty;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1398,51 +1473,65 @@ class AppleXTrackRow extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             onLongPress: onLongPress,
-            splashColor: Colors.white12,
-            highlightColor: Colors.white.withAlpha(14),
+            splashColor: useTheme ? tokens.ink.withAlpha(24) : Colors.white12,
+            highlightColor:
+                useTheme ? tokens.ink.withAlpha(14) : Colors.white.withAlpha(14),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(10, 9, 8, 9),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  SizedBox(
-                    width: 14,
-                    child: Center(
-                      child: isActive
-                          ? Container(
-                              width: 5,
-                              height: 5,
-                              decoration: const BoxDecoration(
-                                color: kAppleXAccent,
-                                shape: BoxShape.circle,
-                              ),
-                            )
-                          : (showIndicatorDot
-                              ? Container(
-                                  width: 4.5,
-                                  height: 4.5,
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withAlpha(122),
-                                    shape: BoxShape.circle,
-                                  ),
-                                )
-                              : null),
+                  if (selected != null) ...[
+                    const SizedBox(width: 8),
+                    Icon(
+                      selected!
+                          ? CupertinoIcons.check_mark_circled_solid
+                          : CupertinoIcons.circle,
+                      color: selected! ? accent : subtitleColor,
+                      size: 22,
                     ),
-                  ),
-                  SizedBox(
-                    width: 24,
-                    child: Text(
-                      '${index + 1}',
-                      textAlign: TextAlign.left,
-                      style: TextStyle(
-                        fontFamily: 'Urbanist',
-                        fontSize: 14,
-                        fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
-                        color: numberColor,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                    const SizedBox(width: 10),
+                  ] else ...[
+                    SizedBox(
+                      width: 14,
+                      child: Center(
+                        child: isActive
+                            ? Container(
+                                width: 5,
+                                height: 5,
+                                decoration: BoxDecoration(
+                                  color: accent,
+                                  shape: BoxShape.circle,
+                                ),
+                              )
+                            : (showIndicatorDot
+                                ? Container(
+                                    width: 4.5,
+                                    height: 4.5,
+                                    decoration: BoxDecoration(
+                                      color: dotColor,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  )
+                                : null),
                       ),
                     ),
-                  ),
+                    SizedBox(
+                      width: 24,
+                      child: Text(
+                        '${index + 1}',
+                        textAlign: TextAlign.left,
+                        style: TextStyle(
+                          fontFamily: 'Urbanist',
+                          fontSize: 14,
+                          fontWeight:
+                              isActive ? FontWeight.w600 : FontWeight.w400,
+                          color: numberColor,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ],
                   SizedBox(
                     width: 44,
                     height: 44,
@@ -1458,15 +1547,28 @@ class AppleXTrackRow extends StatelessWidget {
                             size: 44,
                             radius: 7,
                             isLive: track.isLive,
+                            deviceCover: deviceCover,
+                            isLoadingCover: isLoadingCover,
                           ),
                           if (isActive && isPlaying)
-                            const ColoredBox(
-                              color: Color(0x88000000),
+                            ColoredBox(
+                              color: const Color(0x88000000),
                               child: Center(
                                 child: AnimatedPlayingBars(
-                                  color: kAppleXAccent,
+                                  color: accent,
                                   width: 16,
                                   height: 14,
+                                ),
+                              ),
+                            )
+                          else if (isActive)
+                            ColoredBox(
+                              color: const Color(0x88000000),
+                              child: Center(
+                                child: Icon(
+                                  CupertinoIcons.pause_fill,
+                                  size: 16,
+                                  color: accent,
                                 ),
                               ),
                             ),
@@ -1494,7 +1596,7 @@ class AppleXTrackRow extends StatelessWidget {
                             color: titleColor,
                           ),
                         ),
-                        if (showArtistSubtitle && artist.isNotEmpty) ...[
+                        if (showSubtitle) ...[
                           const SizedBox(height: 2),
                           Text(
                             artist,
@@ -1504,14 +1606,28 @@ class AppleXTrackRow extends StatelessWidget {
                               fontFamily: 'Urbanist',
                               fontSize: 12.5,
                               height: 1.15,
-                              color: Colors.white.withAlpha(148),
+                              color: subtitleColor,
+                            ),
+                          ),
+                        ],
+                        if (metaText != null && metaText!.isNotEmpty) ...[
+                          const SizedBox(height: 1.5),
+                          Text(
+                            metaText!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'Urbanist',
+                              fontSize: 11,
+                              height: 1.1,
+                              color: subtitleColor.withAlpha(200),
                             ),
                           ),
                         ],
                       ],
                     ),
                   ),
-                  if (onMore != null)
+                  if (onMore != null && selected == null)
                     IconButton(
                       key: moreKey,
                       tooltip: 'Track options',
@@ -1522,7 +1638,7 @@ class AppleXTrackRow extends StatelessWidget {
                       icon: Icon(
                         Icons.more_vert_rounded,
                         size: 19,
-                        color: Colors.white.withAlpha(186),
+                        color: moreColor,
                       ),
                     ),
                 ],

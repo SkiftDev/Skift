@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -19,20 +20,23 @@ class TuningMonitor extends StatefulWidget {
 }
 
 class _TuningMonitorState extends State<TuningMonitor> {
-  static const _settleDuration = Duration(milliseconds: 950);
   SoundLabTelemetry? telemetry;
-  bool held = false;
-  DateTime? ignoreUntil;
-
-  bool get _settling =>
-      ignoreUntil != null && DateTime.now().isBefore(ignoreUntil!);
+  Timer? settling;
+  double highestInput = 0;
+  bool hadClip = false;
 
   @override
   void didUpdateWidget(covariant TuningMonitor oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.resetToken != oldWidget.resetToken) {
-      held = false;
-      ignoreUntil = DateTime.now().add(_settleDuration);
+      highestInput = 0;
+      hadClip = false;
+      // Let already queued audio from the previous comparison drain.
+      settling?.cancel();
+      settling = Timer(const Duration(milliseconds: 950), () {
+        settling = null;
+        update();
+      });
     }
   }
 
@@ -41,110 +45,150 @@ class _TuningMonitorState extends State<TuningMonitor> {
     super.didChangeDependencies();
     final next = SoundLabSession.of(context);
     if (identical(telemetry, next)) return;
-    telemetry?.overFullScale.removeListener(check);
+    telemetry?.tuningLevels.removeListener(update);
     telemetry = next;
-    next.overFullScale.addListener(check);
+    next.tuningLevels.addListener(update);
   }
 
-  void check() {
-    if (mounted &&
-        !held &&
-        !_settling &&
-        widget.running &&
-        telemetry!.overFullScale.value) {
-      setState(() => held = true);
-    }
+  TuningLevels? get live =>
+      widget.running && settling == null ? telemetry?.tuningLevels.value : null;
+
+  void update() {
+    final levels = live;
+    setState(() {
+      if (levels != null) {
+        highestInput = math.max(highestInput, levels.input);
+        hadClip |= levels.clipped;
+      }
+    });
   }
 
   @override
   void dispose() {
-    telemetry?.overFullScale.removeListener(check);
+    settling?.cancel();
+    telemetry?.tuningLevels.removeListener(update);
     super.dispose();
+  }
+
+  static double db(double value) => 20 * math.log(value) / math.ln10;
+
+  static String peak(double value) {
+    if (value == 0) return '−∞';
+    final level = db(value);
+    return '${level > 0 ? '+' : ''}${level.toStringAsFixed(2)}';
   }
 
   @override
   Widget build(BuildContext context) {
-    final t = telemetry!;
     final colors = context.tokens;
-    return ListenableBuilder(
-      listenable: Listenable.merge([t.meter, t.readout, t.overFullScale]),
-      builder: (context, _) {
-        final info = t.readout.value;
-        final meter = t.meter.value;
-        final active =
-            widget.running && info != null && !info.preview && !info.bypass;
-        final clip = held || (active && !_settling && t.overFullScale.value);
-        final color = clip
-            ? colors.coral
-            : !active
-                ? colors.inkMuted
-                : meter.overload
-                    ? colors.amber
-                    : colors.accent;
-        return Container(
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: colors.border),
-          ),
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final levels = live;
+    final (status, color) = switch (levels) {
+      null => (
+          settling != null && widget.running
+              ? 'Checking new settings…'
+              : 'Clipping monitor · idle',
+          colors.inkMuted,
+        ),
+      _ when levels.clipped => ('Output clipping', colors.coral),
+      _ when levels.input > 1 => ('Peak protected', colors.amber),
+      _ when levels.limiting => ('Limiter active', colors.accent),
+      _ when levels.truePeak > 1 => ('Clean samples', colors.amber),
+      _ => ('Clean', colors.accent),
+    };
+    final history = hadClip || highestInput > 1;
+    final reduction = levels?.reduction ?? 0.0;
+    final recommendation =
+        highestInput > 1 ? ((db(highestInput) + 0.5) * 10).ceil() / 10 : null;
+    String reading(double? value) => value == null ? '—' : peak(value);
+    final style = context.text.bodySmall;
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.border),
+      ),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Icon(
-                    clip
-                        ? Icons.warning_amber_rounded
-                        : Icons.graphic_eq_rounded,
-                    color: color,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      clip
-                          ? 'Clipping risk detected'
-                          : !active
-                              ? 'Clipping monitor · idle'
-                              : meter.overload
-                                  ? 'Limiter engaged'
-                                  : 'Clipping monitor · live',
-                      style: context.text.titleSmall?.copyWith(
-                        color: color,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  if (clip)
-                    IconButton(
-                      tooltip: 'Clear warning',
-                      onPressed: () => setState(() => held = false),
-                      icon: const Icon(Icons.refresh_rounded),
-                    ),
-                ],
+              Icon(
+                levels?.clipped == true
+                    ? Icons.warning_amber_rounded
+                    : Icons.graphic_eq_rounded,
+                color: color,
               ),
-              if (clip)
-                const Text(
-                  'Samples exceeded full scale before final output protection. Lower the preamp or reduce the boost.',
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  status,
+                  style: context.text.titleSmall?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              if (active) ...[
-                const SizedBox(height: 10),
-                LinearProgressIndicator(
-                  value: (meter.reduction / 12).clamp(0, 1),
-                  minHeight: 5,
-                  color: color,
-                  backgroundColor: colors.border,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Limiter reduction  ${meter.reduction.toStringAsFixed(1)} dB',
-                  style: context.text.bodySmall,
-                ),
-              ],
+              ),
+              IconButton(
+                tooltip: 'Clear peak history',
+                visualDensity: VisualDensity.compact,
+                onPressed: !history
+                    ? null
+                    : () => setState(() {
+                          highestInput = 0;
+                          hadClip = false;
+                        }),
+                icon: const Icon(Icons.refresh_rounded),
+              ),
             ],
           ),
-        );
-      },
+          // Keep the meter and history in place while A/B audio settles.
+          // Otherwise the comparison buttons jump beneath the listener's finger.
+          LinearProgressIndicator(
+            value: (reduction / 12).clamp(0, 1),
+            minHeight: 5,
+            color: color,
+            backgroundColor: colors.border,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Limiter reduction  ${levels == null ? '—' : reduction.toStringAsFixed(1)} dB',
+            style: style,
+          ),
+          Text('Before limiter  ${reading(levels?.input)} dBFS', style: style),
+          Text('At PCM conversion  ${reading(levels?.pcm)} dBFS', style: style),
+          Text('PCM true peak  ${reading(levels?.truePeak)} dBTP',
+              style: style),
+          const SizedBox(height: 6),
+          Text(
+            !history
+                ? 'History · No overloads recorded'
+                : hadClip
+                    ? 'History · PCM clipping detected'
+                    : 'History · Protected peak ${peak(highestInput)} dBFS',
+            style: style?.copyWith(color: colors.inkMuted),
+          ),
+          // Reserve two lines for advice at the listener's text scale.
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: MediaQuery.textScalerOf(context)
+                      .scale(style?.fontSize ?? 12) *
+                  (style?.height ?? 1.5) *
+                  2,
+            ),
+            child: Text(
+              levels != null && levels.truePeak > 1 && !levels.clipped
+                  ? 'Intersample peak above 0 dBTP. PCM samples stayed in range.'
+                  : recommendation != null
+                      ? 'For 0.5 dB of headroom, try reducing preamp by $recommendation dB.'
+                      : hadClip
+                          ? 'Reduce the preamp or boost to prevent PCM clipping.'
+                          : 'Peak readings are measured in Skift before device playback.',
+              style: style,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

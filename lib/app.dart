@@ -163,6 +163,7 @@ class _SkiftAppState extends ConsumerState<SkiftApp>
     AudioPlayer.isAppInBackground = !_isAppForeground;
     if (!widget.showColdStartSplash) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        widget.onSplashCompleted?.call();
         _requestStartupPermissionsOnce();
       });
     }

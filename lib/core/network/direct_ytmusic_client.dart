@@ -237,7 +237,7 @@ class DirectYtMusicClient {
   );
 
   Future<Duration?> mostReplayed(String videoId) async {
-    if (!RegExp(r'^[A-Za-z0-9_-]{11}$').hasMatch(videoId)) return null;
+    if (!_videoIdRe.hasMatch(videoId)) return null;
     final response = await _dio.get<String>(
       'https://www.youtube.com/watch',
       queryParameters: {'v': videoId, 'hl': 'en'},
@@ -252,8 +252,7 @@ class DirectYtMusicClient {
     return compute(parseMostReplayed, (response.data!, videoId));
   }
 
-  // The first bin can score 1 even when YouTube labels a later peak.
-  // Only use the timestamp YouTube explicitly marks as Most replayed.
+  // Keep YouTube's label unless it would effectively restart the song.
   @visibleForTesting
   static Duration? parseMostReplayed((String, String) input) {
     final (html, videoId) = input;
@@ -269,6 +268,7 @@ class DirectYtMusicClient {
     }
     final mutations = data['frameworkUpdates']?['entityBatchUpdate']?['mutations'];
     if (mutations is! List) return null;
+    Duration? alternative;
     for (final mutation in mutations) {
       final list = mutation['payload']?['macroMarkersListEntity']?['markersList'];
       if (list?['markerType'] != 'MARKER_TYPE_HEATMAP') continue;
@@ -281,12 +281,38 @@ class DirectYtMusicClient {
           continue;
         }
         final ms = int.tryParse('${peak['decorationTimeMillis']}');
-        if (ms != null && ms >= 0 && ms <= 86400000) {
-          return Duration(milliseconds: ms);
-        }
+        if (ms == null || ms < 0 || ms > 86400000) continue;
+        if (ms > 5000) return Duration(milliseconds: ms);
+        alternative ??= _laterReplayPeak(list['markers']);
       }
     }
-    return null;
+    return alternative;
+  }
+
+  // A declining intro can still have the highest scores. Require a local
+  // maximum so we don't simply jump to the first bin after the cutoff.
+  static Duration? _laterReplayPeak(dynamic markers) {
+    if (markers is! List) return null;
+    double score(dynamic bin) {
+      final value = bin is Map ? bin['intensityScoreNormalized'] : null;
+      return value is num && value >= 0 && value <= 1
+          ? value.toDouble()
+          : double.nan;
+    }
+
+    Duration? best;
+    var highest = 0.0;
+    for (var i = 1; i < markers.length - 1; i++) {
+      final current = score(markers[i]);
+      if (!(current > highest &&
+          current > score(markers[i - 1]) &&
+          current > score(markers[i + 1]))) continue;
+      final ms = int.tryParse('${markers[i]['startMillis']}');
+      if (ms == null || ms < 15000 || ms > 86400000) continue;
+      highest = current;
+      best = Duration(milliseconds: ms);
+    }
+    return best;
   }
 
   final Dio _dio;

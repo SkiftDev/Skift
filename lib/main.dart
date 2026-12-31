@@ -69,6 +69,7 @@ Future<void> main() async {
     homeFeedCache.preloadCachedLocal(),
     preloadLauncherSplash(),
     MusicStyleController.load(),
+    AppSettingsNotifier.loadDisableSplashAnimation(),
   ]);
   final seenIntro = (localBootResults[0] as bool?) ?? false;
   final initialSession = localBootResults[1] as AuthSession?;
@@ -77,6 +78,7 @@ Future<void> main() async {
       (localBootResults[3] as Map<PreferredSoundSource, PulseFeedData>?) ??
           const <PreferredSoundSource, PulseFeedData>{};
   final preloadedSplash = localBootResults[4] as LottieComposition?;
+  final disableSplashAnimation = (localBootResults[6] as bool?) ?? false;
 
   final bootPlan = StandaloneBootPlan.resolve(
     offlineMode: offlineMode,
@@ -118,13 +120,14 @@ Future<void> main() async {
     UncontrolledProviderScope(
       container: container,
       child: SkiftApp(
-        showColdStartSplash: true,
+        showColdStartSplash: !disableSplashAnimation,
         onSplashCompleted: () {
           if (revealed.isCompleted) return;
           revealed.complete();
           if (!offlineMode) unawaited(DirectYtMusicClient.prewarmAfterStartup());
         },
-        preloadedSplashComposition: preloadedSplash,
+        preloadedSplashComposition:
+            disableSplashAnimation ? null : preloadedSplash,
       ),
     ),
   );

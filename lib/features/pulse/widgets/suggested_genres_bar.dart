@@ -7,7 +7,7 @@ import '../../../core/providers/skift_providers.dart';
 import '../../../core/theme/skift_scroll_behavior.dart';
 import '../../../core/theme/skift_theme.dart';
 
-/// Horizontal rectangular Suggested Genres tab rail for Home (`PulseScreen`).
+/// Horizontal Suggested Genres tab rail for Home (`PulseScreen`).
 /// Adapts its suggested genre list and active tab styling to the active
 /// [PreferredSoundSource] (`YT Music` vs `SoundCloud`).
 class SuggestedGenresBar extends ConsumerWidget {
@@ -62,19 +62,14 @@ class SuggestedGenresBar extends ConsumerWidget {
     final useLiveYtmChips = liveYtmChips.isNotEmpty;
     final genres = HomeGenreSpec.forSource(source);
 
-    final activeBg = isSoundCloud && !tokens.isMinimal
-        ? (isDark ? const Color(0xFFFF5500) : const Color(0xFFD9531E))
-        : (isDark ? tokens.pureControl : const Color(0xFF34312C));
-    final activeFg = isSoundCloud && !tokens.isMinimal
-        ? (isDark ? Colors.white : const Color(0xFFFDFBF8))
-        : (isDark ? tokens.onPureControl : const Color(0xFFF8F6F3));
-    final inactiveBg = isDark ? tokens.surfaceHigh : const Color(0xFFF8F6F3);
-    final inactiveBorder = isDark
-        ? tokens.border.withAlpha(190)
-        : const Color(0xFFD4CFC6);
-    final inactiveFg = isDark ? tokens.ink : const Color(0xFF3D3934);
+    final activeBg = tokens.classicControl;
+    final activeFg = tokens.onClassicControl;
+    final inactiveBg = tokens.canvas.withAlpha(220);
+    final inactiveBorder = tokens.ink.withAlpha(isDark ? 65 : 85);
+    final inactiveFg = tokens.ink;
 
-    final totalCount = (useLiveYtmChips ? liveYtmChips.length : genres.length) + 1;
+    final totalCount =
+        (useLiveYtmChips ? liveYtmChips.length : genres.length) + 1;
 
     return SizedBox(
       key: const Key('home_genres_tab_menu'),
@@ -123,7 +118,7 @@ class SuggestedGenresBar extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 13),
                     decoration: BoxDecoration(
                       color: active ? activeBg : inactiveBg,
-                      borderRadius: BorderRadius.circular(8.5),
+                      borderRadius: BorderRadius.circular(40),
                       border: Border.all(
                         color: active ? activeBg : inactiveBorder,
                         width: 1.0,
@@ -175,7 +170,7 @@ class SuggestedGenresBar extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 13),
                   decoration: BoxDecoration(
                     color: active ? activeBg : inactiveBg,
-                    borderRadius: BorderRadius.circular(8.5),
+                    borderRadius: BorderRadius.circular(40),
                     border: Border.all(
                       color: active ? activeBg : inactiveBorder,
                       width: 1.0,

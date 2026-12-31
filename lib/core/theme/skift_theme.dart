@@ -197,8 +197,7 @@ enum AppColorScheme {
 /// User-selectable accent highlights for individual Minimal Theme features
 /// (e.g. toggle switches and mini-player / player audio output indicators).
 ///
-/// Defaults to [MinimalFeatureColor.emeraldGreen] so Minimal Theme keeps a
-/// clean monochrome canvas with crisp Spotify-style emerald highlights.
+/// Warm switches and neutral audio indicators are the Classic defaults.
 enum MinimalFeatureColor {
   emeraldGreen(
     id: 'emerald_green',
@@ -236,6 +235,9 @@ enum MinimalFeatureColor {
     darkColor: Color(0xFFFFFFFF),
     lightColor: Color(0xFF111114),
   );
+
+  static const defaultToggle = MinimalFeatureColor.sunsetPeach;
+  static const defaultAudioOutput = MinimalFeatureColor.monochrome;
 
   const MinimalFeatureColor({
     required this.id,
@@ -359,8 +361,8 @@ class SkiftThemeTokens extends ThemeExtension<SkiftThemeTokens> {
     this.useExpressiveIcons = false,
     this.minxM3eColorScheme = MinxM3eColorScheme.iris,
     this.colorScheme = AppColorScheme.sunsetPeach,
-    this.minimalToggleColor = MinimalFeatureColor.emeraldGreen,
-    this.minimalAudioOutputColor = MinimalFeatureColor.emeraldGreen,
+    this.minimalToggleColor = MinimalFeatureColor.defaultToggle,
+    this.minimalAudioOutputColor = MinimalFeatureColor.defaultAudioOutput,
     this.fontFamily = AppFontFamily.urbanist,
     this.iconFamily = AppIconFamily.aether,
   });
@@ -386,6 +388,21 @@ class SkiftThemeTokens extends ThemeExtension<SkiftThemeTokens> {
   final bool isMinimal;
   final bool isMinxM3e;
   final bool isAppleX;
+  bool get isClassic => !isAppleX && !isMinxM3e;
+  bool get useClassicPeach => isClassic && !isMinimal;
+  bool get isClassicMinimal => isClassic && isMinimal;
+  /// Classic retains the original colors of illustrations and source marks.
+  bool get monochromeArt => isMinimal && !isClassic;
+  Color get navigationFill => isClassicMinimal ? Colors.white : isClassic ? SkiftPalette.sunsetPeach : accent;
+  Color get navigationInk => isClassicMinimal ? const Color(0xff211c19) : isClassic ? SkiftPalette.sunsetPeachDeep : onAccent;
+
+  Color get classicControl => isClassicMinimal
+      ? (canvas.computeLuminance() < .5 ? const Color(0xff493123) : const Color(0xffffdfca))
+      : isMinimal ? pureControl : SkiftPalette.sunsetPeach;
+  Color get onClassicControl =>
+      isClassicMinimal
+      ? (canvas.computeLuminance() < .5 ? const Color(0xffffd0ae) : const Color(0xff75340e))
+      : isMinimal ? onPureControl : SkiftPalette.sunsetPeachDeep;
   final bool isMaterial3Expressive;
   final bool useExpressiveIcons;
   final MinxM3eColorScheme minxM3eColorScheme;
@@ -910,9 +927,9 @@ class SkiftTheme {
     MinxM3eColorScheme minxM3eColorScheme = MinxM3eColorScheme.iris,
     bool minxMinimalXExpressiveIcons = false,
     AppColorScheme colorScheme = AppColorScheme.sunsetPeach,
-    MinimalFeatureColor minimalToggleColor = MinimalFeatureColor.emeraldGreen,
+    MinimalFeatureColor minimalToggleColor = MinimalFeatureColor.defaultToggle,
     MinimalFeatureColor minimalAudioOutputColor =
-        MinimalFeatureColor.emeraldGreen,
+        MinimalFeatureColor.defaultAudioOutput,
     AppFontFamily fontFamily = AppFontFamily.urbanist,
     AppIconFamily iconFamily = AppIconFamily.aether,
   }) {
@@ -923,6 +940,17 @@ class SkiftTheme {
                 useExpressiveIcons: minxMinimalXExpressiveIcons,
               ))
         : switch ((minimal, colorScheme)) {
+            (true, _) when !uiStyle.isAppleX =>
+              SkiftThemeTokens.darkMinimal.copyWith(
+                canvas: SkiftThemeTokens.darkSunsetPeach.canvas,
+                surface: SkiftThemeTokens.darkSunsetPeach.surface,
+                sheet: SkiftThemeTokens.darkSunsetPeach.sheet,
+                surfaceHigh: SkiftThemeTokens.darkSunsetPeach.surfaceHigh,
+                border: SkiftThemeTokens.darkSunsetPeach.border,
+                ink: SkiftThemeTokens.darkSunsetPeach.ink,
+                inkMuted: SkiftThemeTokens.darkSunsetPeach.inkMuted,
+                sunnyYellow: SkiftThemeTokens.darkSunsetPeach.sunnyYellow,
+              ),
             (true, _) => SkiftThemeTokens.darkMinimal,
             (false, AppColorScheme.sunsetPeach) =>
               SkiftThemeTokens.darkSunsetPeach,
@@ -951,9 +979,9 @@ class SkiftTheme {
     MinxM3eColorScheme minxM3eColorScheme = MinxM3eColorScheme.iris,
     bool minxMinimalXExpressiveIcons = false,
     AppColorScheme colorScheme = AppColorScheme.sunsetPeach,
-    MinimalFeatureColor minimalToggleColor = MinimalFeatureColor.emeraldGreen,
+    MinimalFeatureColor minimalToggleColor = MinimalFeatureColor.defaultToggle,
     MinimalFeatureColor minimalAudioOutputColor =
-        MinimalFeatureColor.emeraldGreen,
+        MinimalFeatureColor.defaultAudioOutput,
     AppFontFamily fontFamily = AppFontFamily.urbanist,
     AppIconFamily iconFamily = AppIconFamily.aether,
   }) {
@@ -964,6 +992,17 @@ class SkiftTheme {
                 useExpressiveIcons: minxMinimalXExpressiveIcons,
               ))
         : switch ((minimal, colorScheme)) {
+            (true, _) when !uiStyle.isAppleX =>
+              SkiftThemeTokens.lightMinimal.copyWith(
+                canvas: SkiftThemeTokens.lightSunsetPeach.canvas,
+                surface: SkiftThemeTokens.lightSunsetPeach.surface,
+                sheet: SkiftThemeTokens.lightSunsetPeach.sheet,
+                surfaceHigh: SkiftThemeTokens.lightSunsetPeach.surfaceHigh,
+                border: SkiftThemeTokens.lightSunsetPeach.border,
+                ink: SkiftThemeTokens.lightSunsetPeach.ink,
+                inkMuted: SkiftThemeTokens.lightSunsetPeach.inkMuted,
+                sunnyYellow: SkiftThemeTokens.lightSunsetPeach.sunnyYellow,
+              ),
             (true, _) => SkiftThemeTokens.lightMinimal,
             (false, AppColorScheme.sunsetPeach) =>
               SkiftThemeTokens.lightSunsetPeach,
@@ -1416,7 +1455,20 @@ class SkiftTheme {
                 ),
               ),
             )
-          : null,
+          : tokens.isClassic
+              ? DialogThemeData(
+                  backgroundColor: tokens.surface,
+                  surfaceTintColor: Colors.transparent,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(28),
+                    side: BorderSide(color: tokens.border),
+                  ),
+                  titleTextStyle: base.textTheme.headlineSmall?.copyWith(
+                    color: tokens.ink, fontWeight: FontWeight.w800,
+                    letterSpacing: -.7,
+                  ),
+                )
+              : null,
       bottomSheetTheme: isMR
           ? BottomSheetThemeData(
               backgroundColor:
@@ -1431,6 +1483,11 @@ class SkiftTheme {
               ),
             )
           : BottomSheetThemeData(
+              shape: tokens.isClassic
+                  ? const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+                    )
+                  : null,
               modalBackgroundColor: isDark ? SkiftPalette.graphite : tokens.sheet,
               surfaceTintColor: Colors.transparent,
               showDragHandle: false,

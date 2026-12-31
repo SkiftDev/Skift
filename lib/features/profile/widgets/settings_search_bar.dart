@@ -33,10 +33,10 @@ class SettingsSearchBar extends StatelessWidget {
     final muted = dark ? const Color(0xFFADADB5) : const Color(0xFF65656E);
     final apple = tokens.isAppleX;
     final accent = apple ? AppleXSettings.accent(context) : tokens.accent;
-    final radius = BorderRadius.circular(minx || apple ? 99 : 13);
+    final radius = BorderRadius.circular(minx || apple ? 99 : 20);
     final style = context.text.bodyMedium?.copyWith(
       color: tokens.ink,
-      fontSize: 15.5,
+      fontSize: tokens.isClassic ? 17 : 15.5,
       fontWeight: FontWeight.w400,
       letterSpacing: -0.2,
     );
@@ -65,7 +65,7 @@ class SettingsSearchBar extends StatelessWidget {
         excludeFromSemantics: open == null,
         canRequestFocus: open != null,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
+          constraints: BoxConstraints(minHeight: tokens.isClassic ? 54 : 44),
           child: Row(
             children: [
               const SizedBox(width: 12),

@@ -1,3 +1,5 @@
+import '../../shared/widgets/classic_heading.dart';
+import '../../shared/widgets/classic_backdrop.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -53,11 +55,14 @@ import '../shell/widgets/navigation_bar_style_selector.dart';
 import '../stats/listening_stats_sheet.dart';
 import 'widgets/appearance_selectors.dart';
 import 'widgets/minx_settings_view.dart';
+import '../../shared/widgets/expressive_settings_controls.dart';
 import 'widgets/settings_shortcuts.dart';
+import 'widgets/classic_settings_cards.dart';
 import 'widgets/settings_search_bar.dart';
 import 'account_settings_page.dart';
 import 'profile_avatar_picker_sheet.dart';
 import 'music_tweaks_page.dart';
+import 'bug_report_sheet.dart';
 import 'buy_me_a_coffee_page.dart';
 import 'qr_device_login_sheet.dart';
 
@@ -66,7 +71,9 @@ export 'widgets/appearance_selectors.dart';
 part 'audio_settings_pages.dart';
 
 Color _settingsCanvasBg(BuildContext context) =>
-    context.tokens.isAppleX
+    context.tokens.isMaterial3Expressive
+        ? MinxPalette.canvas(context)
+        : context.tokens.isAppleX
         ? AppleXSettings.canvas(context)
         : Theme.of(context).brightness == Brightness.dark
             ? context.tokens.canvas
@@ -118,7 +125,8 @@ class ProfileMenuSheet extends ConsumerWidget {
   }
 
   static Future<void> _pushFullScreen(BuildContext context, Widget page) {
-    final reduceMotion = _isReduceMotion(context);
+    final reduceMotion =
+        _isReduceMotion(context) || MediaQuery.disableAnimationsOf(context);
     return Navigator.of(context, rootNavigator: true).push<void>(
       PageRouteBuilder<void>(
         fullscreenDialog: true,
@@ -271,6 +279,48 @@ class ProfileMenuSheet extends ConsumerWidget {
     final headerInk = SoundLabMinimalPalette.primaryText(context);
     final headerHairline = SoundLabMinimalPalette.hairline(context);
 
+    final preferences = <Widget>[
+      const _SectionLabel('PREFERENCES'),
+      const SizedBox(height: 8),
+      _MenuGroupCard(
+        children: [
+          _ProfileMenuRow(
+            key: const Key('profile_appearance_item'),
+            svgAsset: 'assets/icons/jigg_appearance.svg',
+            motion: JiggMotion.pendulumRock,
+            iconAccent: SkiftPalette.electricViolet,
+            title: 'Appearance',
+            trailingBadge: _themeLabel(
+              themeMode,
+              isMinimal: settings.minimalColorScheme,
+              colorScheme: settings.colorScheme,
+            ),
+            onTap: () => showAppearanceSheet(context),
+          ),
+          _ProfileMenuRow(
+            key: const Key('profile_app_settings_item'),
+            svgAsset: 'assets/icons/jigg_settings.svg',
+            motion: JiggMotion.spinSpring,
+            iconAccent: SkiftPalette.neonMagenta,
+            title: 'App Settings',
+            onTap: () => showAppSettingsSheet(context),
+          ),
+          _ProfileMenuRow(
+            key: const Key('profile_ytm_region_filter_item'),
+            svgAsset: 'assets/icons/jigg_region_filter.svg',
+            motion: JiggMotion.pendulumRock,
+            iconAccent: SkiftPalette.coralRed,
+            title: 'Hide YT Music Regions',
+            trailingBadge: settings.hiddenYtFilterCount > 0
+                ? '${settings.hiddenYtFilterCount} HIDDEN'
+                : 'OFF',
+            onTap: () => _showYtmRegionFilterPage(context),
+          ),
+        ],
+      ),
+      const SizedBox(height: 16),
+    ];
+
     return Scaffold(
       key: const Key('profile_menu_sheet'),
       backgroundColor: context.tokens.isAppleX
@@ -297,7 +347,8 @@ class ProfileMenuSheet extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Expanded(
-                        child: Text(
+                        child: tokens.isClassic ? const ClassicHeading('Settings', size: 45)
+                            : Text(
                           'Settings',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -363,81 +414,84 @@ class ProfileMenuSheet extends ConsumerWidget {
                     ),
                     const SizedBox(height: 16),
                     // 1. Live Account Hero Card (Guest Sign-In / Signed-In Profile)
-                    _AccountSignInCard(
-                      user: authState.user,
-                      effectiveAvatarUrl:
-                          settings.effectiveAvatarUrlFor(authState.user),
-                      isBusy: authState.isLoading,
-                      onTapAvatar: () {
-                        JiggFeedback.playTap(ref);
-                        ProfileAvatarPickerSheet.show(
-                          context,
-                          initialAvatarUrl:
-                              settings.effectiveAvatarUrlFor(authState.user),
-                        );
-                      },
-                      spotifySyncedPlaylists: spotifySync.playlists.length,
-                      spotifySyncing: spotifySync.isSyncing,
-                      onTapSyncSpotify:
-                          authState.user?.provider == AuthProviderType.spotify
-                              ? () {
-                                  JiggFeedback.playTap(ref);
-                                  ref
-                                      .read(spotifySyncProvider.notifier)
-                                      .syncAllPlaylists();
-                                }
-                              : null,
-                      onTapSignIn: () {
-                        JiggFeedback.playTap(ref);
-                        _openAuthPage(context, initialMode: AuthMode.signIn);
-                      },
-                      onTapSignUp: () {
-                        JiggFeedback.playTap(ref);
-                        _openAuthPage(context, initialMode: AuthMode.signUp);
-                      },
-                      onTapAccountSettings: authState.user == null
-                          ? null
-                          : () {
-                              JiggFeedback.playTap(ref);
-                              AccountSettingsPage.show(context);
-                            },
-                      onTapQrLogin: authState.user == null
-                          ? null
-                          : () {
-                              JiggFeedback.playTap(ref);
-                              QrDeviceLoginSheet.show(context);
-                            },
-                      onTapCloudSync: authState.user == null
-                          ? null
-                          : () async {
-                              JiggFeedback.playTap(ref);
-                              final res = await ref
-                                  .read(authProvider.notifier)
-                                  .syncCloudNow();
-                              if (!context.mounted) return;
-                              final message = res.synced
-                                  ? 'Cloud library & presets synced.'
-                                  : (res.direction == 'skipped'
-                                      ? 'Cloud sync requires a Skift Cloud account.'
-                                      : (res.errorMessage ??
-                                          'Could not reach Skift Cloud right now.'));
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(message),
-                                  behavior: SnackBarBehavior.floating,
-                                  duration: const Duration(seconds: 2),
-                                ),
-                              );
-                            },
-                      onTapSecurity: authState.user == null
-                          ? null
-                          : () {
-                              JiggFeedback.playTap(ref);
-                              AccountSettingsPage.show(
-                                context,
-                                initialSection: AccountSettingsSection.security,
-                              );
-                            },
+                    SettingsEntrance(
+                      order: 1,
+                      child: _AccountSignInCard(
+                        user: authState.user,
+                        effectiveAvatarUrl:
+                            settings.effectiveAvatarUrlFor(authState.user),
+                        isBusy: authState.isLoading,
+                        onTapAvatar: () {
+                          JiggFeedback.playTap(ref);
+                          ProfileAvatarPickerSheet.show(
+                            context,
+                            initialAvatarUrl:
+                                settings.effectiveAvatarUrlFor(authState.user),
+                          );
+                        },
+                        spotifySyncedPlaylists: spotifySync.playlists.length,
+                        spotifySyncing: spotifySync.isSyncing,
+                        onTapSyncSpotify:
+                            authState.user?.provider == AuthProviderType.spotify
+                                ? () {
+                                    JiggFeedback.playTap(ref);
+                                    ref
+                                        .read(spotifySyncProvider.notifier)
+                                        .syncAllPlaylists();
+                                  }
+                                : null,
+                        onTapSignIn: () {
+                          JiggFeedback.playTap(ref);
+                          _openAuthPage(context, initialMode: AuthMode.signIn);
+                        },
+                        onTapSignUp: () {
+                          JiggFeedback.playTap(ref);
+                          _openAuthPage(context, initialMode: AuthMode.signUp);
+                        },
+                        onTapAccountSettings: authState.user == null
+                            ? null
+                            : () {
+                                JiggFeedback.playTap(ref);
+                                AccountSettingsPage.show(context);
+                              },
+                        onTapQrLogin: authState.user == null
+                            ? null
+                            : () {
+                                JiggFeedback.playTap(ref);
+                                QrDeviceLoginSheet.show(context);
+                              },
+                        onTapCloudSync: authState.user == null
+                            ? null
+                            : () async {
+                                JiggFeedback.playTap(ref);
+                                final res = await ref
+                                    .read(authProvider.notifier)
+                                    .syncCloudNow();
+                                if (!context.mounted) return;
+                                final message = res.synced
+                                    ? 'Cloud library & presets synced.'
+                                    : (res.direction == 'skipped'
+                                        ? 'Cloud sync requires a Skift Cloud account.'
+                                        : (res.errorMessage ??
+                                            'Could not reach Skift Cloud right now.'));
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(message),
+                                    behavior: SnackBarBehavior.floating,
+                                    duration: const Duration(seconds: 2),
+                                  ),
+                                );
+                              },
+                        onTapSecurity: authState.user == null
+                            ? null
+                            : () {
+                                JiggFeedback.playTap(ref);
+                                AccountSettingsPage.show(
+                                  context,
+                                  initialSection: AccountSettingsSection.security,
+                                );
+                              },
+                      ),
                     ),
                     const SizedBox(height: 14),
 
@@ -457,7 +511,7 @@ class ProfileMenuSheet extends ConsumerWidget {
                     ),
                     const SizedBox(height: 16),
 
-                    // 2.2. Your Listening Stats Spotlight (right under Profile telemetry)
+                    if (tokens.isClassic) ...preferences,
                     const _SectionLabel('YOUR LISTENING'),
                     const SizedBox(height: 8),
                     _MenuGroupCard(
@@ -511,46 +565,7 @@ class ProfileMenuSheet extends ConsumerWidget {
                       const BoomBoxEntry(),
                     ],
                     const SizedBox(height: 16),
-                    // 3. Preferences Group
-                    const _SectionLabel('PREFERENCES'),
-                    const SizedBox(height: 8),
-                    _MenuGroupCard(
-                      children: [
-                        _ProfileMenuRow(
-                          key: const Key('profile_appearance_item'),
-                          svgAsset: 'assets/icons/jigg_appearance.svg',
-                          motion: JiggMotion.pendulumRock,
-                          iconAccent: SkiftPalette.electricViolet,
-                          title: 'Appearance',
-                          trailingBadge: _themeLabel(
-                            themeMode,
-                            isMinimal: settings.minimalColorScheme,
-                            colorScheme: settings.colorScheme,
-                          ),
-                          onTap: () => showAppearanceSheet(context),
-                        ),
-                        _ProfileMenuRow(
-                          key: const Key('profile_app_settings_item'),
-                          svgAsset: 'assets/icons/jigg_settings.svg',
-                          motion: JiggMotion.spinSpring,
-                          iconAccent: SkiftPalette.neonMagenta,
-                          title: 'App Settings',
-                          onTap: () => showAppSettingsSheet(context),
-                        ),
-                        _ProfileMenuRow(
-                          key: const Key('profile_ytm_region_filter_item'),
-                          svgAsset: 'assets/icons/jigg_region_filter.svg',
-                          motion: JiggMotion.pendulumRock,
-                          iconAccent: SkiftPalette.coralRed,
-                          title: 'Hide YT Music Regions',
-                          trailingBadge: settings.hiddenYtFilterCount > 0
-                              ? '${settings.hiddenYtFilterCount} HIDDEN'
-                              : 'OFF',
-                          onTap: () => _showYtmRegionFilterPage(context),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
+                    if (!tokens.isClassic) ...preferences,
 
                     // 4. Interactive Sounds & Motion Toggles
                     const _SectionLabel('SOUNDS & MOTION'),
@@ -584,7 +599,7 @@ class ProfileMenuSheet extends ConsumerWidget {
                         ),
                         _ProfileToggleRow(
                           key: const Key('setting_search_genre_showcase_toggle'),
-                          svgAsset: 'assets/icons/jigg_genre_cards.svg',
+                          svgAsset: kSettingsSearchGenreCardsIconAsset,
                           motion: JiggMotion.elasticPop,
                           iconAccent: tokens.accent,
                           title: 'Search Genre Cards',
@@ -596,7 +611,7 @@ class ProfileMenuSheet extends ConsumerWidget {
                         ),
                         _ProfileToggleRow(
                           key: const Key('setting_library_moods_genres_toggle'),
-                          svgAsset: 'assets/icons/jigg_genre_cards.svg',
+                          svgAsset: kSettingsLibraryMoodsIconAsset,
                           motion: JiggMotion.elasticPop,
                           iconAccent: SkiftPalette.wordmarkLilac,
                           title: 'Moods & Genres in Library',
@@ -695,6 +710,15 @@ class ProfileMenuSheet extends ConsumerWidget {
                           trailingBadge: 'SUPPORT',
                           onTap: () => showBuyMeACoffeeSheet(context),
                         ),
+                        _ProfileMenuRow(
+                          key: const Key('profile_report_bug_item'),
+                          svgAsset: 'assets/icons/jigg_security_shield.svg',
+                          motion: JiggMotion.liftTilt,
+                          iconAccent: const Color(0xFFFF6B57),
+                          title: 'Report a bug',
+                          trailingBadge: 'DEBUG',
+                          onTap: () => BugReportSheet.show(context),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 16),
@@ -720,7 +744,7 @@ class ProfileMenuSheet extends ConsumerWidget {
             ],
           ),
         ),
-      ),
+      ).withClassicArt(context),
     );
   }
 
@@ -815,7 +839,8 @@ class _FullScreenMenuHeader extends StatelessWidget {
             ),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(
+            child: context.tokens.isClassic ? ClassicHeading(title, size: 30)
+                : Text(
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -991,14 +1016,14 @@ class _AccountSignInCardState extends State<_AccountSignInCard> {
     }
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(tokens.isClassic ? 20 : 16),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
             Color.alphaBlend(
-              tokens.accent.withAlpha(isDark ? 34 : 24),
+              tokens.isClassic ? tokens.classicControl.withAlpha(isDark ? 62 : 77) : tokens.accent.withAlpha(isDark ? 34 : 24),
               _settingsCardBg(context),
             ),
             _settingsCardBg(context),
@@ -1023,7 +1048,7 @@ class _AccountSignInCardState extends State<_AccountSignInCard> {
                     label: 'Customize profile icon',
                     child: TyfsAvatarBadge(
                       key: const Key('profile_avatar_edit_button'),
-                      size: 52,
+                      size: tokens.isClassic ? 60 : 52,
                       initials: activeUser?.initials,
                       imageUrl: widget.effectiveAvatarUrl,
                       onTap: widget.onTapAvatar,
@@ -1068,6 +1093,8 @@ class _AccountSignInCardState extends State<_AccountSignInCard> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: context.text.titleLarge?.copyWith(
+                              fontSize: tokens.isClassic ? 24 : null,
+                              letterSpacing: tokens.isClassic ? -.65 : null,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -1126,7 +1153,7 @@ class _AccountSignInCardState extends State<_AccountSignInCard> {
                           'Sign in to sync playlists, AutoEQ & effects',
                       maxLines: activeUser == null ? 2 : 1,
                       overflow: TextOverflow.ellipsis,
-                      style: context.text.bodySmall,
+                      style: tokens.isClassic ? context.text.bodyMedium : context.text.bodySmall,
                     ),
                   ],
                 ),
@@ -1143,27 +1170,27 @@ class _AccountSignInCardState extends State<_AccountSignInCard> {
                     label: 'Sign in',
                     child: Material(
                       key: const Key('profile_sign_in_button'),
-                      color: MinxPalette.monoPillBg(context),
+                      color: tokens.isClassic ? tokens.classicControl : MinxPalette.monoPillBg(context),
                       borderRadius: BorderRadius.circular(
-                        MinxPalette.isExpressive(context) ? 999 : 11,
+                        tokens.isClassic || MinxPalette.isExpressive(context) ? 999 : 11,
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
                         borderRadius: BorderRadius.circular(
-                          MinxPalette.isExpressive(context) ? 999 : 11,
+                          tokens.isClassic || MinxPalette.isExpressive(context) ? 999 : 11,
                         ),
                         onTap: widget.onTapSignIn,
                         child: SizedBox(
-                          height: 44,
+                          height: tokens.isClassic ? 50 : 44,
                           child: Center(
                             child: Text(
                               'Sign in',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 13,
+                                fontSize: tokens.isClassic ? 15 : 13,
                                 fontWeight: FontWeight.w700,
-                                color: MinxPalette.monoPillFg(context),
+                                color: tokens.isClassic ? tokens.onClassicControl : MinxPalette.monoPillFg(context),
                               ),
                             ),
                           ),
@@ -1181,23 +1208,23 @@ class _AccountSignInCardState extends State<_AccountSignInCard> {
                       key: const Key('profile_sign_up_button'),
                       color: MinxPalette.elevatedFill(context),
                       borderRadius: BorderRadius.circular(
-                        MinxPalette.isExpressive(context) ? 999 : 11,
+                        tokens.isClassic || MinxPalette.isExpressive(context) ? 999 : 11,
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
                         borderRadius: BorderRadius.circular(
-                          MinxPalette.isExpressive(context) ? 999 : 11,
+                          tokens.isClassic || MinxPalette.isExpressive(context) ? 999 : 11,
                         ),
                         onTap: widget.onTapSignUp,
                         child: SizedBox(
-                          height: 44,
+                          height: tokens.isClassic ? 50 : 44,
                           child: Center(
                             child: Text(
                               'Create account',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 13,
+                                fontSize: tokens.isClassic ? 15 : 13,
                                 fontWeight: FontWeight.w700,
                                 color: MinxPalette.label(context),
                               ),
@@ -1436,6 +1463,18 @@ class _SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (context.tokens.isAppleX) return AppleXSettingsLabel(label);
+    if (context.tokens.isMaterial3Expressive) {
+      return ExpressiveSettingsLabel(label);
+    }
+    if (context.tokens.isClassic) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(5, 6, 4, 3),
+        child: Text(label, style: context.text.labelLarge?.copyWith(
+          fontWeight: FontWeight.w800, fontSize: 13, letterSpacing: 1.15,
+          color: context.tokens.inkMuted,
+        )),
+      );
+    }
     final isMR = context.tokens.isMinxM3e;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
@@ -1482,6 +1521,19 @@ class _MenuGroupCard extends StatelessWidget {
       );
     }
     final tokens = context.tokens;
+    if (tokens.isMaterial3Expressive) {
+      return ExpressiveSettingsGroup(children: children);
+    }
+    if (tokens.isClassic) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          for (var i = 0; i < children.length; i++)
+            SettingsEntrance(order: i + 1, child: children[i]),
+        ],
+      );
+    }
     final isMR = tokens.isMinxM3e;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     const radius = 18.0;
@@ -1601,6 +1653,18 @@ class _ProfileMenuRowState extends ConsumerState<_ProfileMenuRow> {
       );
     }
     final tokens = context.tokens;
+    if (tokens.isClassic) {
+      return ClassicSettingCard(
+        artwork: widget.svgAsset,
+        title: widget.title,
+        badge: widget.trailingBadge,
+        featured: widget.key == const Key('profile_listening_stats_item'),
+        onTap: () {
+          JiggFeedback.playTap(ref);
+          widget.onTap();
+        },
+      );
+    }
     final isMR = tokens.isMinxM3e;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final effectiveColor = SoundLabMinimalPalette.primaryText(context);
@@ -1776,6 +1840,14 @@ class _ProfileToggleRowState extends ConsumerState<_ProfileToggleRow> {
         ),
       );
     }
+    if (context.tokens.isClassic) {
+      return ClassicSettingCard(
+        artwork: widget.svgAsset,
+        title: widget.title,
+        value: widget.value,
+        onChanged: _toggle,
+      );
+    }
     final isMR = context.tokens.isMinxM3e;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final effectiveColor = SoundLabMinimalPalette.primaryText(context);
@@ -1923,6 +1995,14 @@ class _SettingsToggleRow extends ConsumerWidget {
         ),
       );
     }
+    if (context.tokens.isClassic) {
+      return ClassicSettingCard(
+        title: title,
+        detail: subtitle,
+        value: value,
+        onChanged: (next) => _toggle(ref, next),
+      );
+    }
     final isMR = context.tokens.isMinxM3e;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final fg = MinxPalette.label(context);
@@ -1976,11 +2056,17 @@ class _SettingsToggleRow extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 14),
-              SkiftLuxurySwitch(
-                value: value,
-                semanticsLabel: title,
-                onChanged: (next) => _toggle(ref, next),
-              ),
+              if (context.tokens.isMaterial3Expressive)
+                ExpressiveSettingsSwitch(
+                  value: value,
+                  onChanged: (next) => _toggle(ref, next),
+                )
+              else
+                SkiftLuxurySwitch(
+                  value: value,
+                  semanticsLabel: title,
+                  onChanged: (next) => _toggle(ref, next),
+                ),
             ],
           ),
         ),
@@ -2004,7 +2090,8 @@ class SoundSourceSelector extends ConsumerWidget {
       appSettingsProvider.select((s) => s.reduceMotion),
     );
     final animDuration =
-        reduceMotion ? Duration.zero : const Duration(milliseconds: 190);
+        reduceMotion || MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero : const Duration(milliseconds: 260);
 
     const options = [
       (
@@ -2219,7 +2306,7 @@ class _AppearancePage extends ConsumerWidget {
                     children: [
                       _IntegrationNavRow(
                         key: const Key('appearance_btn_ui_style'),
-                        svgAsset: kSettingsNavigationMenuIconAsset,
+                        svgAsset: kSettingsUiStyleIconAsset,
                         outlineIcon: true,
                         title: 'UI Style',
                         subtitle: appleX ? settings.uiStyle.label : settings.uiStyle.subtitle,
@@ -2267,7 +2354,7 @@ class _AppearancePage extends ConsumerWidget {
                       if (appleX)
                         _IntegrationNavRow(
                           key: const Key('appearance_btn_font_size'),
-                          svgAsset: kSettingsAppFontIconAsset,
+                          svgAsset: kSettingsFontSizeIconAsset,
                           title: 'Font Size',
                           subtitle: settings.appleXFontSize.label,
                           onTap: () => _openSection(
@@ -2322,7 +2409,7 @@ class _AppearancePage extends ConsumerWidget {
                         subtitle: isMinx
                             ? 'Disabled · Auto-configured by MinX-M3E'
                             : (settings.minimalColorScheme
-                                ? 'Minimal monochrome'
+                                ? (context.tokens.isClassic ? 'Warm Minimal' : 'Minimal monochrome')
                                 : settings.colorScheme.label),
                         onTap: () => ProfileMenuSheet._pushFullScreen(
                           context,
@@ -2333,7 +2420,7 @@ class _AppearancePage extends ConsumerWidget {
                       if (!appleX)
                         _IntegrationNavRow(
                           key: const Key('appearance_btn_font_size'),
-                          svgAsset: kSettingsAppFontIconAsset,
+                          svgAsset: kSettingsFontSizeIconAsset,
                           outlineIcon: true,
                           title: 'Font Size',
                           subtitle: settings.appleXFontSize.label,
@@ -2437,7 +2524,7 @@ class _AppearancePage extends ConsumerWidget {
             ),
           ],
         ),
-      ),
+      ).withClassicArt(context),
     );
   }
 }
@@ -2690,8 +2777,10 @@ class _AppSettingsPageState extends ConsumerState<_AppSettingsPage> {
     final normalizedQuery = _query.trim().toLowerCase();
     final appleX = settings.uiStyle.isAppleX || tokens.isAppleX;
 
-    final colorSummary = settings.minimalColorScheme
-        ? 'Minimal Monochrome'
+    final colorSummary = tokens.isMaterial3Expressive
+        ? tokens.minxM3eColorScheme.label
+        : settings.minimalColorScheme
+        ? (context.tokens.isClassic ? 'Warm Minimal' : 'Minimal Monochrome')
         : settings.colorScheme.label;
     final playbackSummary = <String>[
       if (settings.gaplessPlayback) 'Gapless',
@@ -2820,7 +2909,7 @@ class _AppSettingsPageState extends ConsumerState<_AppSettingsPage> {
             if (appleX)
               _IntegrationNavRow(
                 key: const Key('settings_section_font_size_btn'),
-                svgAsset: kSettingsAppFontIconAsset,
+                svgAsset: kSettingsFontSizeIconAsset,
                 title: 'Font Size',
                 subtitle: settings.appleXFontSize.label,
                 onTap: () => openSection(fontSizePage()),
@@ -2866,7 +2955,7 @@ class _AppSettingsPageState extends ConsumerState<_AppSettingsPage> {
             if (!appleX)
               _IntegrationNavRow(
                 key: const Key('settings_section_font_size_btn'),
-                svgAsset: kSettingsAppFontIconAsset,
+                svgAsset: kSettingsFontSizeIconAsset,
                 iconColor: const Color(0xFF23AF9C),
                 outlineIcon: true,
                 title: 'Font Size',
@@ -3140,7 +3229,7 @@ class _AppSettingsPageState extends ConsumerState<_AppSettingsPage> {
           subtitle: settings.appleXFontSize.label,
           parent: 'Customization',
           keywords: 'text size font scaling larger smaller accessibility 90% 100% 110% 120%',
-          svgAsset: kSettingsAppFontIconAsset,
+          svgAsset: kSettingsFontSizeIconAsset,
           outlineIcon: true,
           isSection: true,
           badge: null,
@@ -3468,7 +3557,7 @@ class _AppSettingsPageState extends ConsumerState<_AppSettingsPage> {
             id: 'feature_minimal_color',
             title: 'Minimal Color',
             subtitle:
-                'Color Scheme & OLED · ${settings.minimalColorScheme ? 'Monochrome active' : 'Off'}',
+                'Color Scheme & OLED · ${settings.minimalColorScheme ? 'Minimal active' : 'Off'}',
             parent: 'Color Scheme & OLED',
             keywords: 'minimal monochrome dark white accent replace',
             svgAsset: kSettingsColorSchemeIconAsset,
@@ -3527,6 +3616,23 @@ class _AppSettingsPageState extends ConsumerState<_AppSettingsPage> {
           onTap: () => openSection(
             const _SettingsSoundsMotionPage(
               highlightId: 'feature_reduce_motion',
+            ),
+          ),
+        ),
+        (
+          id: 'feature_disable_splash_animation',
+          title: 'Disable splash animation',
+          subtitle:
+              'Sounds & Motion · ${settings.disableSplashAnimation ? 'Opens straight to Home' : 'Plays on launch'}',
+          parent: 'Sounds & Motion',
+          keywords: 'splash screen intro startup launch animation skip disable',
+          svgAsset: kSettingsSoundsMotionIconAsset,
+          outlineIcon: true,
+          isSection: false,
+          badge: settings.disableSplashAnimation ? 'ON' : null,
+          onTap: () => openSection(
+            const _SettingsSoundsMotionPage(
+              highlightId: 'feature_disable_splash_animation',
             ),
           ),
         ),
@@ -4564,7 +4670,7 @@ class _AppSettingsPageState extends ConsumerState<_AppSettingsPage> {
             ),
           ],
         ),
-      ),
+      ).withClassicArt(context),
     );
   }
 }
@@ -5202,6 +5308,16 @@ class _IntegrationNavRow extends StatelessWidget {
       );
     }
     final tokens = context.tokens;
+    if (tokens.isClassic) {
+      return ClassicSettingCard(
+        artwork: svgAsset,
+        fallbackIcon: icon,
+        title: title,
+        detail: subtitle,
+        badge: badge,
+        onTap: enabled ? onTap : null,
+      );
+    }
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isMR = tokens.isMinxM3e;
     final classicTitleColor =

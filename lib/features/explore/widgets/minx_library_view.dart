@@ -17,6 +17,7 @@ import 'library_motion.dart';
 import 'library_collection.dart';
 import 'collection_hero.dart';
 import 'library_artwork.dart';
+import 'library_search_bar.dart';
 
 /// Lightweight playlist descriptor passed from [ExploreScreen] into
 /// [MinxLibraryView] so both UIs share the exact same live playlists & counts.
@@ -287,7 +288,6 @@ class _MinxLibraryViewState extends ConsumerState<MinxLibraryView> {
 
   Widget _buildRootHub(BuildContext context, bool reduceMotion) {
     final bottomInset = MinxPalette.bottomScrollClearance(context);
-    final expressive = MinxPalette.isExpressive(context);
     final allUnique = widget.combinedTracks ?? _allUniqueTracks();
     final recentAdded = _buildRecentlyAdded();
     final totalCount = allUnique.length;
@@ -311,8 +311,6 @@ class _MinxLibraryViewState extends ConsumerState<MinxLibraryView> {
                   p.subtitle.toLowerCase().contains(hq),
             )
             .toList(growable: false);
-
-    final searchRadius = BorderRadius.circular(expressive ? 999 : 14);
 
     return Column(
       key: const Key('minx_lib_root'),
@@ -355,7 +353,6 @@ class _MinxLibraryViewState extends ConsumerState<MinxLibraryView> {
                     child: _MinxSectionSearchBar(
                       key: const Key('minx_lib_hub_search'),
                       hintText: 'Find songs, artists, playlists…',
-                      borderRadius: searchRadius,
                       onChanged: (v) => setState(() => _hubQuery = v),
                     ),
                   ),
@@ -441,20 +438,6 @@ class _MinxLibraryViewState extends ConsumerState<MinxLibraryView> {
                     ),
                   ),
               ] else ...[
-                if (allUnique.isNotEmpty)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
-                      child: LibraryPlaybackActions(
-                        minx: true,
-                        onPlay: () {
-                          HapticFeedback.mediumImpact();
-                          widget.onPlayTrack(recentAdded.first, recentAdded);
-                        },
-                        onShuffle: () => widget.onShuffleTracks(allUnique),
-                      ),
-                    ),
-                  ),
                 SliverToBoxAdapter(
                   child: LibraryMenu(
                     minx: true,
@@ -669,7 +652,6 @@ class _MinxLibraryViewState extends ConsumerState<MinxLibraryView> {
                             'minx_lib_search_${section.name}',
                           ),
                           hintText: section.filterHint,
-                          borderRadius: barRadius,
                           onChanged: (v) => setState(() => _sectionQuery = v),
                         ),
                       ),
@@ -829,105 +811,23 @@ class _MinxLibraryViewState extends ConsumerState<MinxLibraryView> {
 /// Self-contained inline search bar with its own [TextEditingController]
 /// lifecycle so [AnimatedSwitcher] transitions never share or prematurely
 /// dispose a controller across outgoing and incoming views.
-class _MinxSectionSearchBar extends StatefulWidget {
+class _MinxSectionSearchBar extends StatelessWidget {
   const _MinxSectionSearchBar({
     required this.hintText,
-    required this.borderRadius,
     required this.onChanged,
     super.key,
   });
 
   final String hintText;
-  final BorderRadius borderRadius;
   final ValueChanged<String> onChanged;
 
   @override
-  State<_MinxSectionSearchBar> createState() => _MinxSectionSearchBarState();
-}
-
-class _MinxSectionSearchBarState extends State<_MinxSectionSearchBar> {
-  final TextEditingController _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 42,
-      padding: const EdgeInsets.symmetric(horizontal: 13),
-      decoration: BoxDecoration(
-        color: MinxPalette.groupedSurface(context),
-        borderRadius: widget.borderRadius,
-        border: Border.all(
-          color: MinxPalette.glassBorder(context),
-          width: 0.75,
-        ),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.search_rounded,
-            size: 18,
-            color: MinxPalette.secondaryLabel(context),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: TextField(
-              key: const Key('minx_lib_section_search_input'),
-              controller: _controller,
-              onChanged: widget.onChanged,
-              maxLines: 1,
-              textAlignVertical: TextAlignVertical.center,
-              style: TextStyle(
-                fontSize: 13.5,
-                height: 1.25,
-                color: MinxPalette.label(context),
-              ),
-              decoration: InputDecoration(
-                isDense: true,
-                isCollapsed: true,
-                filled: false,
-                contentPadding: EdgeInsets.zero,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                hintText: widget.hintText,
-                hintStyle: TextStyle(
-                  fontSize: 13.5,
-                  height: 1.25,
-                  color: MinxPalette.tertiaryLabel(context),
-                ),
-              ),
-            ),
-          ),
-          ValueListenableBuilder<TextEditingValue>(
-            valueListenable: _controller,
-            builder: (context, value, _) {
-              if (value.text.isEmpty) return const SizedBox.shrink();
-              return GestureDetector(
-                key: const Key('minx_lib_section_search_clear'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  _controller.clear();
-                  widget.onChanged('');
-                },
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: Icon(
-                    Icons.close_rounded,
-                    size: 16,
-                    color: MinxPalette.secondaryLabel(context),
-                  ),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
+    return LibrarySearchBar(
+      hintText: hintText,
+      onChanged: onChanged,
+      inputKey: const Key('minx_lib_section_search_input'),
+      clearKey: const Key('minx_lib_section_search_clear'),
     );
   }
 }

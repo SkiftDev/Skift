@@ -169,6 +169,25 @@ class LocalPlaylistsController extends StateNotifier<List<LocalPlaylist>> {
     return playlist;
   }
 
+  /// Saves a remote (e.g. YouTube Music) playlist as one of the user's own
+  /// local playlists, deduplicating tracks by ID while preserving track order.
+  Future<LocalPlaylist> saveRemotePlaylist(
+    String name,
+    List<MediaTrack> tracks, {
+    bool requirePersistence = false,
+  }) async {
+    final seen = <String>{};
+    final uniqueTracks = <MediaTrack>[
+      for (final track in tracks)
+        if (seen.add(track.id)) track,
+    ];
+    return createPlaylist(
+      name,
+      initialTracks: uniqueTracks,
+      requirePersistence: requirePersistence,
+    );
+  }
+
   Future<void> renamePlaylist(String id, String newName) async {
     final clean = newName.trim();
     if (clean.isEmpty) return;

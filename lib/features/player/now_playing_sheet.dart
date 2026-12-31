@@ -1,3 +1,5 @@
+import '../../shared/widgets/classic_heading.dart';
+import '../../shared/widgets/classic_backdrop.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -38,6 +40,7 @@ import '../visualizer/ncs_visualizer_state.dart';
 import '../visualizer/widgets/ncs_visualizer_settings_sheet.dart';
 import '../visualizer/widgets/now_playing_ncs_stage.dart';
 import 'player_visibility.dart';
+import 'replay_jump.dart';
 import 'widgets/aurelia_player_view.dart';
 import 'widgets/car_dap_player_view.dart';
 import 'widgets/card_stack_player_view.dart';
@@ -101,6 +104,7 @@ class NowPlayingSheet extends ConsumerStatefulWidget {
   }) {
     MediaTrack? currentTrack;
     var isClassicDefault = false;
+    var isMixify = false;
     var settingsReduceMotion = false;
     try {
       final container = ProviderScope.containerOf(context, listen: false);
@@ -111,6 +115,8 @@ class NowPlayingSheet extends ConsumerStatefulWidget {
       }
       final settings = container.read(appSettingsProvider);
       settingsReduceMotion = settings.reduceMotion;
+      isMixify = settings.playerAppearance == MusicPlayerAppearance.classic &&
+          settings.classicPlayerStyle == ClassicPlayerStyle.mixify;
       isClassicDefault =
           settings.playerAppearance == MusicPlayerAppearance.classic &&
               settings.classicPlayerStyle == ClassicPlayerStyle.defaultStyle;
@@ -122,7 +128,7 @@ class NowPlayingSheet extends ConsumerStatefulWidget {
         (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ||
             settingsReduceMotion;
     final sourceAnchor = (!reduceMotion &&
-            isClassicDefault &&
+            (isClassicDefault || isMixify) &&
             currentTrack != null &&
             initialTab == NowPlayingTab.song)
         ? MiniPlayerCoverAnchor.capture()
@@ -143,6 +149,7 @@ class NowPlayingSheet extends ConsumerStatefulWidget {
             initialTab: initialTab,
             reduceMotion: reduceMotion,
             useClassicSharedCover: useClassicSharedCover,
+            useMixifyReturn: isMixify && !reduceMotion,
             initialTrack: currentTrack,
             initialSource: sourceAnchor,
           ),
@@ -193,13 +200,14 @@ class _PlayerEntranceSimulation extends Simulation {
 /// When Classic Default player is active (in Classic UI, MinX-M3E, or AppleX)
 /// and a song is loaded, performs an Apple Music-style 120 fps shared-element
 /// cover zoom directly from the mini-player thumbnail to
-/// `classic_default_cover_card` and shrinks back on dismiss. Disabled for
-/// Mixify and all other player skins.
+/// `classic_default_cover_card` and shrinks back on dismiss. Mixify keeps
+/// its immersive entrance and only separates the artwork on return.
 class _NowPlayingRoute extends PageRoute<void> {
   _NowPlayingRoute({
     required this.initialTab,
     required this.reduceMotion,
     this.useClassicSharedCover = false,
+    this.useMixifyReturn = false,
     this.initialTrack,
     this.initialSource,
   })  : _classicSharedStillActive = useClassicSharedCover,
@@ -210,6 +218,15 @@ class _NowPlayingRoute extends PageRoute<void> {
   final NowPlayingTab initialTab;
   final bool reduceMotion;
   final bool useClassicSharedCover;
+  final bool useMixifyReturn;
+  final _mixifyBackdrop = GlobalKey(debugLabel: 'Mixify artwork bounds');
+  bool _mixifyFlying = false;
+  bool _borderlessCover = false;
+
+  static Key? mixifyBackdropKey(BuildContext context) {
+    final route = ModalRoute.of(context);
+    return route is _NowPlayingRoute ? route._mixifyBackdrop : null;
+  }
   final MediaTrack? initialTrack;
   final MiniPlayerCoverSnapshot? initialSource;
 
@@ -246,6 +263,8 @@ class _NowPlayingRoute extends PageRoute<void> {
   double _cachedCoverSide = 0.0;
   Widget? _cachedCoverWidget;
 
+  bool get _expandSurface => _canRunSharedFlight && initialSource?.surface != null;
+
   bool get _canRunSharedFlight =>
       useClassicSharedCover &&
       _classicSharedStillActive &&
@@ -279,7 +298,7 @@ class _NowPlayingRoute extends PageRoute<void> {
 
   @override
   Simulation? createSimulation({required bool forward}) {
-    if (!forward || useClassicSharedCover || reduceMotion || kIsWeb) return null;
+    if (!forward || (useClassicSharedCover && !_expandSurface) || reduceMotion || kIsWeb) return null;
     return _PlayerEntranceSimulation(
       transitionDuration,
       View.of(navigator!.context).display.refreshRate,
@@ -290,14 +309,14 @@ class _NowPlayingRoute extends PageRoute<void> {
   Duration get transitionDuration => Duration(
         milliseconds: reduceMotion
             ? 130
-            : (useClassicSharedCover ? 340 : 260),
+            : (_expandSurface ? 540 : useClassicSharedCover ? 340 : 260),
       );
 
   @override
   Duration get reverseTransitionDuration => Duration(
         milliseconds: reduceMotion
             ? 110
-            : (useClassicSharedCover ? 290 : 200),
+            : (_expandSurface || useMixifyReturn ? 390 : useClassicSharedCover ? 290 : 200),
       );
 
   void _refreshFlightStateForReverse() {
@@ -327,7 +346,50 @@ class _NowPlayingRoute extends PageRoute<void> {
     }
   }
 
+  void _prepareMixifyReturn() {
+    final ctx = _pageContext;
+    if (ctx == null || !ctx.mounted || initialTab != NowPlayingTab.song ||
+        MediaQuery.disableAnimationsOf(ctx)) return;
+    final container = ProviderScope.containerOf(ctx, listen: false);
+    final settings = container.read(appSettingsProvider);
+    if (settings.reduceMotion ||
+        settings.playerAppearance != MusicPlayerAppearance.classic ||
+        settings.classicPlayerStyle != ClassicPlayerStyle.mixify) return;
+    final track = container.read(audioControllerProvider).currentTrack;
+    final mini = MiniPlayerCoverAnchor.capture() ?? initialSource;
+    if (track == null || mini == null) return;
+
+    // In portrait the sharp layer shares the blur's crop. Only the clean
+    // artwork flies. Landscape already has a separate square cover slot.
+    final backdrop = _mixifyBackdrop.currentWidget;
+    final box = _mixifyBackdrop.currentContext?.findRenderObject();
+    if (backdrop is GluedCoverBlurBackdrop && !backdrop.fullBlur &&
+        box is RenderBox && box.attached && box.hasSize) {
+      _borderlessCover = true;
+      _flightDest = MiniPlayerCoverSnapshot(
+        rect: box.localToGlobal(Offset.zero) &
+            Size(box.size.width, backdrop.coverHeight),
+        borderRadius: 0,
+      );
+    } else {
+      _flightDest = FullPlayerCoverAnchor.capture();
+    }
+    if (_flightDest == null) return;
+    _flightSource = mini;
+    _flightTrack = track;
+    _mixifyFlying = true;
+    MiniPlayerCoverAnchor.flightActive.value = true;
+    if (!_borderlessCover) FullPlayerCoverAnchor.flightActive.value = true;
+  }
+
   void _handleAnimationStatus(AnimationStatus status) {
+    if (useMixifyReturn && status == AnimationStatus.reverse) {
+      _prepareMixifyReturn();
+    }
+    if (_mixifyFlying && status == AnimationStatus.dismissed) {
+      MiniPlayerCoverAnchor.flightActive.value = false;
+      FullPlayerCoverAnchor.flightActive.value = false;
+    }
     if (!useClassicSharedCover) {
       _transitionFrame.allowSnapshotting = !reduceMotion && !kIsWeb &&
           (status == AnimationStatus.forward || status == AnimationStatus.reverse);
@@ -397,7 +459,9 @@ class _NowPlayingRoute extends PageRoute<void> {
       parent: animation,
       // Apple Music-inspired fast-launch, silky long deceleration on open and
       // decisive shrink back into the mini player on close.
-      curve: const Cubic(0.22, 1.0, 0.36, 1.0),
+      curve: _expandSurface
+          ? const Cubic(0.28, 0.06, 0.14, 1.0)
+          : const Cubic(0.22, 1.0, 0.36, 1.0),
       reverseCurve: const Cubic(0.32, 0.0, 0.24, 1.0),
     );
   }
@@ -419,7 +483,7 @@ class _NowPlayingRoute extends PageRoute<void> {
 
   @override
   void dispose() {
-    if (useClassicSharedCover) {
+    if (useClassicSharedCover || _mixifyFlying) {
       if (MiniPlayerCoverAnchor.flightActive.value) {
         MiniPlayerCoverAnchor.flightActive.value = false;
       }
@@ -487,7 +551,12 @@ class _NowPlayingRoute extends PageRoute<void> {
     Widget child,
   ) {
     _ensureAnimations(animation);
-    if (_canRunSharedFlight) {
+    if (reduceMotion) return FadeTransition(opacity: animation, child: child);
+    if (useMixifyReturn && animation.status == AnimationStatus.reverse &&
+        !_mixifyFlying) {
+      return FadeTransition(opacity: animation, child: child);
+    }
+    if (_canRunSharedFlight || _mixifyFlying) {
       return _buildSharedCoverTransitions(context, animation, child);
     }
 
@@ -505,8 +574,7 @@ class _NowPlayingRoute extends PageRoute<void> {
           child: child,
           builder: (context, inner) {
             final dy = 1.0 - _slideAnim!.value;
-            final scale =
-                reduceMotion ? 1.0 : (0.94 + 0.06 * _scaleAnim!.value);
+            final scale = 0.94 + 0.06 * _scaleAnim!.value;
             // At zero the entire sheet is below the viewport. Let it paint
             // there so Opacity doesn't defer the snapshot until mid-slide.
             final prime = _transitionFrame.allowSnapshotting &&
@@ -556,7 +624,7 @@ class _NowPlayingRoute extends PageRoute<void> {
           return inner!;
         }
 
-        final liveCaptured = FullPlayerCoverAnchor.capture();
+        final liveCaptured = _mixifyFlying ? null : FullPlayerCoverAnchor.capture();
         if (liveCaptured != null) {
           _flightDest = liveCaptured;
         } else if (_flightDest == null) {
@@ -579,19 +647,50 @@ class _NowPlayingRoute extends PageRoute<void> {
         }
 
         final maxSide = math.max(destRect.width, destRect.height);
-        final rect = Rect.lerp(source.rect, destRect, t)!;
-        final radius = ui.lerpDouble(source.borderRadius, destRadius, t)!;
+        final bar = _expandSurface || _mixifyFlying ? source.surface : null;
+        final travel = Rect.lerp(source.rect, destRect, t)!;
+        // Move the cover away from the left edge before it reaches full width.
+        final path = bar == null ? travel : travel.translate(
+          (destRect.center.dx - source.rect.center.dx) * .36 * t * (1 - t),
+          -math.max(0.0, source.rect.bottom - destRect.bottom) *
+              .72 * t * (1 - t),
+        );
+        // Reveal the square album before docking, without stretching pixels.
+        final crop = _borderlessCover ? t * t * t : 1.0;
+        final rect = Rect.fromLTWH(path.left, path.top, path.width,
+            ui.lerpDouble(path.width, path.height, crop)!);
+        final radius = ui.lerpDouble(source.borderRadius, destRadius, t)! +
+            (_borderlessCover ? 52 * t * (1 - t) : 0);
 
-        // Player sheet blooms smoothly around the zooming cover on open and
-        // dissolves swiftly on close so the shrinking cover stays crisp.
-        final double playerAlpha = reversing
-            ? ((t - 0.34) / 0.66).clamp(0.0, 1.0)
-            : ((t - 0.14) / 0.56).clamp(0.0, 1.0);
-        final double playerDy = reversing ? 0.0 : (1.0 - t) * 24.0;
+        final playerAlpha = ((t - 0.14) / 0.56).clamp(0.0, 1.0);
+        final playerDy = (1.0 - t) * 24.0;
 
         final scale = (math.max(rect.width, rect.height) / maxSide)
             .clamp(0.01, 2.0);
-        final elevationAlpha = ui.lerpDouble(24.0, 118.0, t)!.round();
+        // A shadow under the transparent starting frame would briefly draw
+        // a dark rectangle across the full-bleed artwork.
+        final lift = _borderlessCover
+            ? const Interval(0, .42).transform(1 - animation.value)
+            : 1.0;
+        final elevationAlpha = (ui.lerpDouble(24.0, 118.0, t)! * lift).round();
+        Widget cover = _cachedFlightCover(track, maxSide);
+        if (_borderlessCover) {
+          // Preserve the feathered lower edge at handoff. As the crop
+          // approaches a square, reveal the rest of the album image.
+          cover = Opacity(
+            opacity: const Interval(0, .10).transform(1 - animation.value),
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (bounds) => LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.white, Colors.white, Colors.white.withValues(alpha: lift)],
+                stops: [0, .59 + .38 * lift, .86 + .14 * lift],
+              ).createShader(bounds),
+              child: cover,
+            ),
+          );
+        }
 
         return Stack(
           fit: StackFit.expand,
@@ -606,13 +705,37 @@ class _NowPlayingRoute extends PageRoute<void> {
                 ),
               ),
             ),
-            Opacity(
-              opacity: playerAlpha,
-              child: Transform.translate(
-                offset: Offset(0.0, playerDy),
-                child: inner,
+            // On Back only the cover travels. Dissolve the full-size player
+            // in place, without clipping its background to the mini bar.
+            if (reversing)
+              IgnorePointer(
+                child: Opacity(
+                  key: const Key('classic_player_exit_fade'),
+                  opacity: const Interval(.42, 1, curve: Curves.easeIn)
+                      .transform(animation.value),
+                  child: inner,
+                ),
+              )
+            else if (bar != null)
+              IgnorePointer(
+                child: Opacity(
+                  // Hand off the mini title and play button at the bar edge.
+                  opacity: const Interval(0, .16).transform(animation.value),
+                  child: ClipRRect(
+                    key: const Key('classic_player_expansion'),
+                    clipper: _PlayerSurfaceClip(bar, t + .32 * t * (1 - t)),
+                    child: inner,
+                  ),
+                ),
+              )
+            else
+              Opacity(
+                opacity: playerAlpha,
+                child: Transform.translate(
+                  offset: Offset(0.0, playerDy),
+                  child: inner,
+                ),
               ),
-            ),
             Positioned.fromRect(
               rect: rect,
               child: IgnorePointer(
@@ -640,7 +763,7 @@ class _NowPlayingRoute extends PageRoute<void> {
                       child: Transform.scale(
                         scale: scale,
                         alignment: Alignment.topCenter,
-                        child: _cachedFlightCover(track, maxSide),
+                        child: cover,
                       ),
                     ),
                   ),
@@ -650,6 +773,105 @@ class _NowPlayingRoute extends PageRoute<void> {
           ],
         );
       },
+    );
+  }
+}
+
+// Clip the full-size player rather than laying out the controls at every
+// intermediate width. The destination cover stays in screen coordinates.
+class _PlayerSurfaceClip extends CustomClipper<RRect> {
+  const _PlayerSurfaceClip(this.bar, this.t);
+  final Rect bar;
+  final double t;
+  @override
+  RRect getClip(Size size) {
+    final bounds = Rect.lerp(bar, Offset.zero & size, t)!;
+    final radius = math.min(28.0, bar.height / 2) * (1 - t * t * t);
+    return RRect.fromRectAndRadius(bounds, Radius.circular(radius));
+  }
+
+  @override
+  bool shouldReclip(_PlayerSurfaceClip old) => old.bar != bar || old.t != t;
+}
+
+/// Only unfold on entry. Keep controls stationary during the exit fade. Reuse the
+/// live controls so seeking, button state and accessibility stay in sync.
+class _PlayerReveal extends StatelessWidget {
+  const _PlayerReveal(this.start, this.child, {this.spread = false});
+  final double start;
+  final Widget child;
+  final bool spread;
+
+  @override
+  Widget build(BuildContext context) {
+    final route = ModalRoute.of(context);
+    if (route is! _NowPlayingRoute || !route._expandSurface) return child;
+    final animation = route.animation!;
+    return AnimatedBuilder(
+      animation: animation,
+      child: child,
+      builder: (_, content) {
+        final time = animation.status == AnimationStatus.reverse
+            ? 1.0
+            : animation.value;
+        final t = Interval(start, math.min(1.0, start + .43)).transform(time);
+        final ease = Curves.easeOutCubic.transform(t);
+        final x = spread ? .72 + .28 * Curves.easeOutBack.transform(t) : 1.0;
+        return Opacity(
+          opacity: ease,
+          child: Transform.translate(
+            offset: Offset(0, (1 - ease) * 34),
+            child: Transform.scale(scaleX: x, scaleY: 1, child: content),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Diffuse the same artwork used by the flight at low resolution. The wash
+/// clears to the user's chosen adaptive or neutral surface on landing.
+class _PlayerOpeningWash extends StatelessWidget {
+  const _PlayerOpeningWash(this.track);
+  final MediaTrack track;
+  @override
+  Widget build(BuildContext context) {
+    final route = ModalRoute.of(context);
+    if (route is! _NowPlayingRoute || !route._expandSurface) {
+      return const SizedBox.shrink();
+    }
+    final animation = route.animation!;
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (_, child) {
+        final t = animation.value;
+        if (animation.status != AnimationStatus.forward || t == 1 || t == 0) {
+          return const SizedBox.shrink();
+        }
+        return IgnorePointer(
+          child: Opacity(
+            opacity: .48 * math.sin(math.pi * math.sqrt(t)),
+            child: child,
+          ),
+        );
+      },
+      child: FittedBox(
+        fit: BoxFit.cover,
+        clipBehavior: Clip.hardEdge,
+        child: RepaintBoundary(
+          child: ImageFiltered(
+            imageFilter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10, tileMode: TileMode.clamp),
+            child: TrackArtwork(
+              imageUrl: track.artworkUrl,
+              localPath: track.localCoverPath,
+              seed: track.accentSeed,
+              size: route.initialSource!.rect.width,
+              radius: 0,
+              disableFade: true,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -944,10 +1166,14 @@ class _NowPlayingSheetState extends ConsumerState<NowPlayingSheet> {
     if (sig == _lastUpcomingPrewarmSig) return;
     _lastUpcomingPrewarmSig = sig;
 
-    // Defer until after the 380 ms open transition settles so silent next-cover
-    // decoding never competes with the 120 fps slide-up animation.
+    // Keep upcoming cover decoding out of the opening animation.
+    final route = ModalRoute.of(context);
+    final delay = route is _NowPlayingRoute && route._expandSurface &&
+            route.animation?.status == AnimationStatus.forward
+        ? route.transitionDuration + const Duration(milliseconds: 80)
+        : const Duration(milliseconds: 420);
     _coverPrewarmTimer?.cancel();
-    _coverPrewarmTimer = Timer(const Duration(milliseconds: 420), () {
+    _coverPrewarmTimer = Timer(delay, () {
       if (!mounted) return;
       final viewSize = MediaQuery.maybeSizeOf(context) ?? const Size(390, 844);
       final sizes = <double>[44.0];
@@ -1220,6 +1446,20 @@ class _NowPlayingSheetState extends ConsumerState<NowPlayingSheet> {
             : (isClassicDefaultLight
                 ? const Color(0xFFF8F6F3)
                 : tokens.onAccent));
+    final transportColors = isClassicDefault && MinxPalette.isExpressive(context)
+        ? MinxTransportColors(accent, onAccent)
+        : null;
+    final expressiveMixify = isMixify && MinxPalette.isExpressive(context);
+    final mixifyScheme = tokens.minxM3eColorScheme;
+    final switchColors = expressiveMixify
+        ? MinxTransportColors.glass(
+            playerAdaptiveColor ? _newButtonPalette.accent : Color(mixifyScheme.darkAccent),
+            playerAdaptiveColor ? _newButtonPalette.onAccent : Color(mixifyScheme.darkOnAccent),
+            playerAdaptiveColor ? _newButtonPalette.primaryText : Colors.white,
+            atmosphere.darkTop,
+          )
+        : transportColors;
+    final repeatEnabled = playback.repeatMode != PlaybackRepeatMode.off;
     final topBarIconColor = adaptiveClassicButtons
         ? (effectiveDark
             ? _newButtonPalette.ink.withAlpha(236)
@@ -1497,6 +1737,7 @@ class _NowPlayingSheetState extends ConsumerState<NowPlayingSheet> {
                                       inkColor: mixifyInkColor,
                                       progressNotifier: _mixifyMorphProgress,
                                       child: GluedCoverBlurBackdrop(
+                                        key: _NowPlayingRoute.mixifyBackdropKey(context),
                                         track: track,
                                         screenW: bgW,
                                         screenH: bgH,
@@ -1505,6 +1746,7 @@ class _NowPlayingSheetState extends ConsumerState<NowPlayingSheet> {
                                         oldAtmosphere: _oldAtmosphere,
                                         morphProgress: _mixifyMorphProgress,
                                         fullBlur: backdropFullBlur,
+                                        expressiveGlass: expressiveMixify,
                                         onDoubleTap: backdropFullBlur
                                             ? null
                                             : () => toggleFavorite(
@@ -1527,6 +1769,13 @@ class _NowPlayingSheetState extends ConsumerState<NowPlayingSheet> {
                           isDark: isDark,
                         ),
                     ],
+
+                    if (isClassicDefault && !isVideoStageActive)
+                      Positioned.fill(child: _PlayerOpeningWash(track)),
+
+                    if (tokens.isClassic && isClassicDefault &&
+                        !isVideoStageActive && !classicShowNcsVisualizer)
+                      const Positioned.fill(child: ClassicArt()),
 
                     // 1. Main Full-Screen Player Stage (Classic / Vinyl Deck / Immersive Glass / Horizon)
                     GestureDetector(
@@ -1766,8 +2015,9 @@ class _NowPlayingSheetState extends ConsumerState<NowPlayingSheet> {
                           children: [
                             Column(
                               children: [
-                                if (effectiveVideoModeEnabled && !isMixify)
-                                  Padding(
+                                if (effectiveVideoModeEnabled && (!isMixify ||
+                                    (expressiveMixify && !_mixifyLyricsOpen && (canPlayVideo || isVideoStageActive))))
+                                  _PlayerReveal(.57, Padding(
                                     padding: const EdgeInsets.fromLTRB(
                                       14,
                                       10,
@@ -1784,6 +2034,7 @@ class _NowPlayingSheetState extends ConsumerState<NowPlayingSheet> {
                                             : PlayerMediaMode.song,
                                         isDark: effectiveDark,
                                         accent: accent,
+                                        transportColors: switchColors,
                                         videoAvailable: canPlayVideo,
                                         compact: true,
                                         onSelectSong: () {
@@ -1798,7 +2049,7 @@ class _NowPlayingSheetState extends ConsumerState<NowPlayingSheet> {
                                         },
                                       ),
                                     ),
-                                  ),
+                                  )),
 
                             // Center Player Body: Full-Width Stage + Padded Meta/Pills/Scrubber/Transport
                             Expanded(
@@ -1836,7 +2087,22 @@ class _NowPlayingSheetState extends ConsumerState<NowPlayingSheet> {
                                   final maxH =
                                       (fullH - controlsReserve)
                                           .clamp(140.0, 356.0);
-                                  final artSize = math.min(maxW, maxH);
+                                  final expressiveTransport = MinxPalette.isExpressive(context) && !isMixify;
+                                  final artSize = math.min(
+                                    expressiveTransport && !isVideoStageActive ? innerW.clamp(160.0, 356.0) : maxW,
+                                    maxH,
+                                  );
+
+                                  Widget transportSlot(int flex, Widget button) {
+                                    if (!expressiveTransport) return button;
+                                    return Expanded(
+                                      flex: flex,
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                                        child: button,
+                                      ),
+                                    );
+                                  }
 
                                   Widget buildVideoStage(Size size) {
                                     return NowPlayingVideoStage(
@@ -2396,7 +2662,7 @@ class _NowPlayingSheetState extends ConsumerState<NowPlayingSheet> {
                                           const SizedBox(height: 20),
 
                                         // 2. Title + Artist + Naked Heart Icon (no box, no "Like" text)
-                                    Padding(
+                                    _PlayerReveal(.38, Padding(
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 2,
                                       ),
@@ -2496,11 +2762,11 @@ class _NowPlayingSheetState extends ConsumerState<NowPlayingSheet> {
                                           ),
                                         ],
                                       ),
-                                    ),
+                                    )),
 
                                     if (!isMixify) ...[
                                       const SizedBox(height: 14),
-                                      utilityPillRow,
+                                      _PlayerReveal(.42, utilityPillRow),
                                     ],
 
                                     if (playback.errorMessage != null) ...[
@@ -2518,7 +2784,7 @@ class _NowPlayingSheetState extends ConsumerState<NowPlayingSheet> {
                                     SizedBox(height: isMixify ? 16 : 14),
 
                                     // 3. Ultra-Thin 3px Precision Scrubber (exact web design)
-                                    ValueListenableBuilder<Duration>(
+                                    _PlayerReveal(.46, ValueListenableBuilder<Duration>(
                                       valueListenable: stagePosition,
                                       builder: (context, livePosition, _) {
                                         final totalMs =
@@ -2704,13 +2970,13 @@ class _NowPlayingSheetState extends ConsumerState<NowPlayingSheet> {
                                           ],
                                         );
                                       },
-                                    ),
+                                    )),
 
                                     const SizedBox(height: 22),
 
                                     // 5. Spacious Borderless 5-Control Transport Row
                                     //    (Material 3 Expressive pills + morphing Play/Pause in MinX-M3E)
-                                    Row(
+                                    _PlayerReveal(.50, Row(
                                       mainAxisAlignment:
                                           MainAxisAlignment.spaceBetween,
                                       children: [
@@ -2723,6 +2989,9 @@ class _NowPlayingSheetState extends ConsumerState<NowPlayingSheet> {
                                             iconSize: 20,
                                             icon: Icons.shuffle_rounded,
                                             active: playback.isShuffled,
+                                            fillColor: transportColors?.fill(playback.isShuffled),
+                                            iconColor: transportColors?.icon(playback.isShuffled),
+                                            borderColor: transportColors?.outline,
                                             accent: accent,
                                             semanticLabel: playback.isShuffled
                                                 ? 'Disable shuffle'
@@ -2758,20 +3027,26 @@ class _NowPlayingSheetState extends ConsumerState<NowPlayingSheet> {
                                             ),
                                           ),
                                         if (tokens.isMinxM3e)
-                                          MinxM3eExpressiveSkipButton(
-                                            key: const Key(
-                                              'now_playing_prev_button',
+                                          transportSlot(
+                                            2,
+                                            MinxM3eExpressiveSkipButton(
+                                              key: const Key(
+                                                'now_playing_prev_button',
+                                              ),
+                                              width: 56,
+                                              height: expressiveTransport ? 62 : 50,
+                                              fillColor: expressiveTransport ? accent.withAlpha(38) : null,
+                                              iconColor: expressiveTransport ? primaryInk : null,
+                                              borderColor: expressiveTransport ? Colors.transparent : null,
+                                              iconSize: 27,
+                                              icon: Icons.skip_previous_rounded,
+                                              accent: accent,
+                                              semanticLabel: 'Previous track',
+                                              onTap: () {
+                                                HapticFeedback.selectionClick();
+                                                controller.skipPrevious();
+                                              },
                                             ),
-                                            width: 56,
-                                            height: 50,
-                                            iconSize: 27,
-                                            icon: Icons.skip_previous_rounded,
-                                            accent: accent,
-                                            semanticLabel: 'Previous track',
-                                            onTap: () {
-                                              HapticFeedback.selectionClick();
-                                              controller.skipPrevious();
-                                            },
                                           )
                                         else
                                           _TransportFlatButton(
@@ -2796,34 +3071,43 @@ class _NowPlayingSheetState extends ConsumerState<NowPlayingSheet> {
                                                       : primaryInk),
                                             ),
                                           ),
-                                        _NeonMagentaPlayButton(
-                                          key: const Key(
-                                            'now_playing_play_pause',
+                                        transportSlot(
+                                          3,
+                                          _NeonMagentaPlayButton(
+                                            key: const Key(
+                                              'now_playing_play_pause',
+                                            ),
+                                            isPlaying: playback.isPlaying,
+                                            isBuffering: playback.isBuffering,
+                                            fillColor: accent,
+                                            iconColor: onAccent,
+                                            onTap: () {
+                                              HapticFeedback.mediumImpact();
+                                              controller.togglePlayPause();
+                                            },
                                           ),
-                                          isPlaying: playback.isPlaying,
-                                          isBuffering: playback.isBuffering,
-                                          fillColor: accent,
-                                          iconColor: onAccent,
-                                          onTap: () {
-                                            HapticFeedback.mediumImpact();
-                                            controller.togglePlayPause();
-                                          },
                                         ),
                                         if (tokens.isMinxM3e)
-                                          MinxM3eExpressiveSkipButton(
-                                            key: const Key(
-                                              'now_playing_next_button',
+                                          transportSlot(
+                                            2,
+                                            MinxM3eExpressiveSkipButton(
+                                              key: const Key(
+                                                'now_playing_next_button',
+                                              ),
+                                              width: 56,
+                                              height: expressiveTransport ? 62 : 50,
+                                              fillColor: expressiveTransport ? accent.withAlpha(38) : null,
+                                              iconColor: expressiveTransport ? primaryInk : null,
+                                              borderColor: expressiveTransport ? Colors.transparent : null,
+                                              iconSize: 27,
+                                              icon: Icons.skip_next_rounded,
+                                              accent: accent,
+                                              semanticLabel: 'Next track',
+                                              onTap: () {
+                                                HapticFeedback.selectionClick();
+                                                controller.skipNext();
+                                              },
                                             ),
-                                            width: 56,
-                                            height: 50,
-                                            iconSize: 27,
-                                            icon: Icons.skip_next_rounded,
-                                            accent: accent,
-                                            semanticLabel: 'Next track',
-                                            onTap: () {
-                                              HapticFeedback.selectionClick();
-                                              controller.skipNext();
-                                            },
                                           )
                                         else
                                           _TransportFlatButton(
@@ -2859,8 +3143,10 @@ class _NowPlayingSheetState extends ConsumerState<NowPlayingSheet> {
                                                     PlaybackRepeatMode.one
                                                 ? Icons.repeat_one_rounded
                                                 : Icons.repeat_rounded,
-                                            active: playback.repeatMode !=
-                                                PlaybackRepeatMode.off,
+                                            active: repeatEnabled,
+                                            fillColor: transportColors?.fill(repeatEnabled),
+                                            iconColor: transportColors?.icon(repeatEnabled),
+                                            borderColor: transportColors?.outline,
                                             accent: accent,
                                             badge: switch (playback.repeatMode) {
                                               PlaybackRepeatMode.off => null,
@@ -2927,10 +3213,10 @@ class _NowPlayingSheetState extends ConsumerState<NowPlayingSheet> {
                                             ),
                                           ),
                                       ],
-                                    ),
+                                    ), spread: true),
                                     if (!isMixify) ...[
                                       const SizedBox(height: 16),
-                                      Center(
+                                      _PlayerReveal(.55, Center(
                                         child: _ClassicPlayingFromHeader(
                                           key: const Key(
                                             'classic_playing_from_header',
@@ -2943,7 +3229,7 @@ class _NowPlayingSheetState extends ConsumerState<NowPlayingSheet> {
                                             _PlayerDrawer.queue,
                                           ),
                                         ),
-                                      ),
+                                      )),
                                     ],
                                     if (isMixify) ...[
                                       const SizedBox(height: 22),
@@ -3551,7 +3837,7 @@ class _NowPlayingSheetState extends ConsumerState<NowPlayingSheet> {
 
                             if (!isMixify)
                               // 6. Naked Bottom Pull-Up Handle: LYRICS + 134x4.5px pill line
-                              SafeArea(
+                              _PlayerReveal(.57, SafeArea(
                                 top: false,
                                 child: Builder(
                                   builder: (context) {
@@ -3620,7 +3906,7 @@ class _NowPlayingSheetState extends ConsumerState<NowPlayingSheet> {
                                     );
                                   },
                                 ),
-                              ),
+                              )),
                               ],
                             ),
                             // Minimal top-right horizontal row of naked icons (Style · Appearance · More)
@@ -3633,7 +3919,7 @@ class _NowPlayingSheetState extends ConsumerState<NowPlayingSheet> {
                               Positioned(
                               top: 8,
                               right: 12,
-                              child: ListenableBuilder(
+                              child: _PlayerReveal(.57, ListenableBuilder(
                                 listenable: _mixifyMorphProgress,
                                 builder: (_, __) {
                                   final livePal = (isMixify &&
@@ -3725,7 +4011,7 @@ class _NowPlayingSheetState extends ConsumerState<NowPlayingSheet> {
                                 ],
                               );
                                 },
-                              ),
+                              )),
                             ),
                           ],
                         ),
@@ -4741,6 +5027,7 @@ class _NeonMagentaPlayButtonState extends State<_NeonMagentaPlayButton> {
         isPlaying: widget.isPlaying,
         isBuffering: widget.isBuffering,
         width: 72,
+        elevationShadow: !MinxPalette.isExpressive(context),
         height: 62,
         iconSize: 31,
         fillColor: widget.fillColor,
@@ -5768,19 +6055,44 @@ class _UpNextTabs extends ConsumerWidget {
     )));
     final controller = ref.read(audioControllerProvider.notifier);
     final next = controller.upcomingRecommendation;
-    final queued = snap.index + 1 < snap.queue.length;
+    final manualQueuedIds = <String>{
+      for (var i = snap.index + 1; i < snap.queue.length; i++)
+        if (!controller.isAutoQueuedTrack(snap.queue[i].id)) snap.queue[i].id,
+    };
+    final queued = manualQueuedIds.isNotEmpty;
     final available = !offline && snap.current?.isLive == false;
     final showRelated = available && (next != null ||
         (!queued && snap.autoplay && snap.repeat == PlaybackRepeatMode.off));
-    final nextVideoId = next?.videoId ?? '';
-    final tracks = <MediaTrack>[
-      if (next != null) next,
-      if (snap.seed == snap.current?.id)
-        for (final item in snap.related)
-          if (item.id != next?.id && item.id != snap.current?.id &&
-              !item.isLive && (nextVideoId.isEmpty || nextVideoId != item.videoId))
-            item,
-    ];
+    final seenRelatedIds = <String>{
+      if (snap.current != null) snap.current!.id,
+      ...manualQueuedIds,
+    };
+    final seenRelatedVids = <String>{
+      if ((snap.current?.videoId ?? '').isNotEmpty) snap.current!.videoId!,
+    };
+    final tracks = <MediaTrack>[];
+    void addRelatedCandidate(MediaTrack item) {
+      if (item.isLive) return;
+      final vid = (item.videoId ?? '').trim();
+      if (!seenRelatedIds.add(item.id)) return;
+      if (vid.isNotEmpty && !seenRelatedVids.add(vid)) return;
+      tracks.add(item);
+    }
+
+    if (next != null) {
+      addRelatedCandidate(next);
+    }
+    for (var i = snap.index + 1; i < snap.queue.length; i++) {
+      final item = snap.queue[i];
+      if (controller.isAutoQueuedTrack(item.id)) {
+        addRelatedCandidate(item);
+      }
+    }
+    if (snap.seed == snap.current?.id) {
+      for (final item in snap.related) {
+        addRelatedCandidate(item);
+      }
+    }
 
     void play(MediaTrack item) {
       HapticFeedback.selectionClick();
@@ -5909,7 +6221,17 @@ class _ReferenceQueueList extends ConsumerWidget {
       ),
     );
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final queue = snap.queue;
+    final controller = ref.read(audioControllerProvider.notifier);
+    final fullQueue = snap.queue;
+    final visibleIndices = <int>[
+      for (var i = 0; i < fullQueue.length; i++)
+        if (i <= snap.queueIndex ||
+            !controller.isAutoQueuedTrack(fullQueue[i].id))
+          i,
+    ];
+    final queue = <MediaTrack>[
+      for (final i in visibleIndices) fullQueue[i],
+    ];
     final canReorder = queue.length > 1;
     final private = ref.watch(discoveryProvider.select((s) => s.private));
 
@@ -5926,8 +6248,9 @@ class _ReferenceQueueList extends ConsumerWidget {
     );
 
     bool isQueueIndexCurrent(int idx) {
-      if (snap.queueIndex >= 0 && snap.queueIndex < queue.length) {
-        return idx == snap.queueIndex;
+      final realIndex = visibleIndices[idx];
+      if (snap.queueIndex >= 0 && snap.queueIndex < fullQueue.length) {
+        return realIndex == snap.queueIndex;
       }
       return snap.currentTrackId == queue[idx].id;
     }
@@ -5980,8 +6303,14 @@ class _ReferenceQueueList extends ConsumerWidget {
           onReorderStart: (_) => HapticFeedback.mediumImpact(),
           onReorderItem: (oldIndex, newIndex) {
             if (oldIndex == newIndex) return;
+            if (oldIndex < 0 ||
+                oldIndex >= visibleIndices.length ||
+                newIndex < 0 ||
+                newIndex >= visibleIndices.length) {
+              return;
+            }
             HapticFeedback.selectionClick();
-            onReorderQueue(oldIndex, newIndex);
+            onReorderQueue(visibleIndices[oldIndex], visibleIndices[newIndex]);
           },
           proxyDecorator: (child, index, animation) {
             if (index < 0 || index >= queue.length) return child;
@@ -6346,18 +6675,37 @@ class _ReplayJumpState extends ConsumerState<_ReplayJump> {
 
   Future<void> jump() async {
     if (loading) return;
-    setState(() => loading = true);
+    setState(() {
+      loading = true;
+      message = 'Checking YouTube...';
+    });
     try {
-      final peak = await ref
+      var peak = await ref
           .read(directYtMusicClientProvider)
           .mostReplayed(widget.videoId);
       if (!mounted) return;
       final audio = ref.read(audioControllerProvider);
-      if (audio.currentTrack?.videoId != widget.videoId ||
-          audio.currentTrack?.isLive != false) {
-        return;
-      }
+      final track = audio.currentTrack;
+      if (track == null || track.videoId != widget.videoId || track.isLive) return;
       if (peak == null || peak >= audio.duration) {
+        setState(() => message = 'Checking synced lyrics...');
+        final subscription = ref.listenManual(
+          activeTrackLyricsProvider(track).future,
+          (_, __) {},
+        );
+        final lyrics = await subscription
+            .read()
+            .timeout(const Duration(seconds: 6))
+            .whenComplete(subscription.close);
+        if (!mounted) return;
+        peak = repeatedSection(lyrics.syncedLines, audio.duration,
+            ref.read(lyricsOffsetMapProvider)[track.id] ?? 0);
+      }
+      final latest = ref.read(audioControllerProvider);
+      if (latest.currentTrack?.id != track.id ||
+          latest.currentTrack?.videoId != widget.videoId ||
+          latest.currentTrack?.isLive != false) return;
+      if (peak == null || peak >= latest.duration) {
         message = 'No replay peak available';
         return;
       }
@@ -6374,7 +6722,7 @@ class _ReplayJumpState extends ConsumerState<_ReplayJump> {
   Widget build(BuildContext context) => _MoreFloatingMenuItem(
         key: const Key('now_playing_more_good_part'),
         icon: Icons.auto_awesome_rounded,
-        label: loading ? 'Checking YouTube...' : message ?? 'Jump to the good part',
+        label: message ?? 'Jump to the good part',
         primaryInk: widget.ink,
         isDark: widget.isDark,
         onTap: jump,
@@ -7307,7 +7655,8 @@ class _ClassicPlayingFromHeader extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
+            context.tokens.isClassic && !isMixify ? const ClassicBloom(size: 16)
+                : Icon(
               Icons.album_rounded,
               size: 12,
               color: mutedInk,
@@ -7401,6 +7750,8 @@ class _ClassicCoverStageState extends State<_ClassicCoverStage> {
 
   @override
   Widget build(BuildContext context) {
+    final expressive = MinxPalette.isExpressive(context);
+    final radius = expressive ? 28.0 : 18.0;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onDoubleTapDown: _handleDoubleTapDown,
@@ -7427,14 +7778,14 @@ class _ClassicCoverStageState extends State<_ClassicCoverStage> {
           ? Transform.translate(
               offset: Offset(_dragDx * 0.35, 0),
               child: FullPlayerCoverSlot(
-                borderRadius: 18,
+                borderRadius: radius,
                 child: Container(
                   key: const Key('classic_default_cover_card'),
                   width: widget.size,
                   height: widget.size,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(18),
-                    boxShadow: [
+                    borderRadius: BorderRadius.circular(radius),
+                    boxShadow: expressive ? null : [
                       BoxShadow(
                         color: Colors.black.withAlpha(widget.isDark ? 128 : 54),
                         blurRadius: 32,
@@ -7448,7 +7799,7 @@ class _ClassicCoverStageState extends State<_ClassicCoverStage> {
                     localPath: widget.track.localCoverPath,
                     seed: widget.track.accentSeed,
                     size: widget.size,
-                    radius: 18,
+                    radius: radius,
                     isLive: widget.track.isLive,
                   ),
                 ),

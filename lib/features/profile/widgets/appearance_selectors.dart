@@ -296,7 +296,6 @@ class MinimalFeatureColorsSelector extends ConsumerWidget {
     final output =
         ref.watch(appSettingsProvider.select((s) => s.minimalAudioOutputColor));
     final ctrl = ref.read(appSettingsProvider.notifier);
-    const original = MinimalFeatureColor.emeraldGreen;
     final choices = {
       for (final color in MinimalFeatureColor.values)
         color: (color.label, color.resolve(Theme.of(context).brightness)),
@@ -342,12 +341,13 @@ class MinimalFeatureColorsSelector extends ConsumerWidget {
             Expanded(
               child: Text('Control colors', style: context.text.titleMedium),
             ),
-            if (toggles != original || output != original)
+            if (toggles != MinimalFeatureColor.defaultToggle ||
+                output != MinimalFeatureColor.defaultAudioOutput)
               TextButton(
                 key: const Key('minimal_feature_colors_reset'),
                 onPressed: () {
-                  ctrl.setMinimalToggleColor(original);
-                  ctrl.setMinimalAudioOutputColor(original);
+                  ctrl.setMinimalToggleColor(MinimalFeatureColor.defaultToggle);
+                  ctrl.setMinimalAudioOutputColor(MinimalFeatureColor.defaultAudioOutput);
                 },
                 child: const Text('Reset'),
               ),

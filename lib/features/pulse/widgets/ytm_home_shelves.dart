@@ -1,9 +1,12 @@
+import '../../../shared/widgets/classic_heading.dart';
+import '../../../shared/widgets/classic_backdrop.dart';
 import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/local/local_playlists_controller.dart';
 import '../../../core/models/music_style.dart';
 import '../../../core/models/home_feed.dart';
 import '../../../core/models/media_track.dart';
@@ -128,26 +131,36 @@ class _YtmHomeShelfHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (cleanEyebrow.isNotEmpty) ...[
-                  Text(
-                    cleanEyebrow.toUpperCase(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: SkiftTheme.mono(
-                      color: tokens.inkMuted,
-                      size: 9.5,
-                      letterSpacing: 0.9,
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: tokens.monochromeArt ? tokens.ink : const Color(0xffffc4ed),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      child: Text(
+                        cleanEyebrow.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.text.labelSmall?.copyWith(
+                          color: tokens.monochromeArt ? tokens.canvas : const Color(0xff191419),
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: .6,
+                        ),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 4),
                 ],
                 Text(
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.text.titleLarge?.copyWith(
-                    fontSize: 20,
+                    fontSize: 26,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: -0.45,
+                    letterSpacing: -1,
                   ),
                 ),
               ],
@@ -172,13 +185,20 @@ class _YtmHomeShelfHeader extends StatelessWidget {
                     color: isDark ? tokens.border : const Color(0xFFD4CFC6),
                   ),
                 ),
-                child: Text(
-                  'Play all',
-                  style: context.text.bodySmall?.copyWith(
-                    color: isDark ? tokens.ink : const Color(0xFF2B2824),
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.play_arrow_rounded, size: 17, color: tokens.ink),
+                    const SizedBox(width: 3),
+                    Text(
+                      'Play all',
+                      style: context.text.bodySmall?.copyWith(
+                        color: tokens.ink,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -620,6 +640,89 @@ class _YtmCollectionSheetState extends ConsumerState<YtmCollectionSheet> {
   List<MediaTrack> _tracks = const [];
   bool _loading = true;
   bool _failed = false;
+  bool _savingPlaylist = false;
+  LocalPlaylist? _savedPlaylist;
+
+  Future<void> _saveOrDownloadPlaylist() async {
+    if (_savingPlaylist || _tracks.isEmpty) return;
+    HapticFeedback.selectionClick();
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (_savedPlaylist != null) {
+      final saved = _savedPlaylist!;
+      final downloadable =
+          saved.tracks.where((t) => !t.isLocal && !t.isLive).toList();
+      if (downloadable.isEmpty) return;
+      unawaited(
+        ref.read(musicDownloadProvider.notifier).downloadPlaylistBatch(
+              playlistId: saved.id,
+              playlistName: saved.name,
+              tracks: downloadable,
+            ),
+      );
+      messenger
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'Downloading ${downloadable.length} song${downloadable.length == 1 ? '' : 's'} from "${saved.name}"...',
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      return;
+    }
+
+    setState(() => _savingPlaylist = true);
+    try {
+      final saved = await ref
+          .read(localPlaylistsProvider.notifier)
+          .saveRemotePlaylist(widget.item.title, _tracks);
+      if (!mounted) return;
+      setState(() {
+        _savedPlaylist = saved;
+        _savingPlaylist = false;
+      });
+      final downloadable =
+          saved.tracks.where((t) => !t.isLocal && !t.isLive).toList();
+      messenger
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'Saved "${saved.name}" (${saved.tracks.length} songs) to your playlists',
+            ),
+            behavior: SnackBarBehavior.floating,
+            action: downloadable.isNotEmpty
+                ? SnackBarAction(
+                    label: 'Download all',
+                    onPressed: () {
+                      unawaited(
+                        ref
+                            .read(musicDownloadProvider.notifier)
+                            .downloadPlaylistBatch(
+                              playlistId: saved.id,
+                              playlistName: saved.name,
+                              tracks: downloadable,
+                            ),
+                      );
+                    },
+                  )
+                : null,
+          ),
+        );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _savingPlaylist = false);
+      messenger
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Could not save playlist right now.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    }
+  }
 
   @override
   void initState() {
@@ -673,6 +776,13 @@ class _YtmCollectionSheetState extends ConsumerState<YtmCollectionSheet> {
       audioControllerProvider.select((s) => s.currentTrack?.id),
     );
 
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final playBg = tokens.useClassicPeach
+        ? tokens.classicControl
+        : (dark ? tokens.pureControl : const Color(0xFF34312C));
+    final playFg = tokens.useClassicPeach
+        ? tokens.onClassicControl
+        : (dark ? tokens.onPureControl : const Color(0xFFF8F6F3));
     return DraggableScrollableSheet(
       initialChildSize: 0.78,
       minChildSize: 0.45,
@@ -702,7 +812,8 @@ class _YtmCollectionSheetState extends ConsumerState<YtmCollectionSheet> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          tokens.isClassic ? ClassicTag(item.badgeLabel)
+                              : Text(
                             item.badgeLabel,
                             style: SkiftTheme.mono(
                               color: tokens.accent,
@@ -745,14 +856,8 @@ class _YtmCollectionSheetState extends ConsumerState<YtmCollectionSheet> {
                       Expanded(
                         child: FilledButton.icon(
                           style: FilledButton.styleFrom(
-                            backgroundColor:
-                                Theme.of(context).brightness == Brightness.dark
-                                    ? tokens.pureControl
-                                    : const Color(0xFF34312C),
-                            foregroundColor:
-                                Theme.of(context).brightness == Brightness.dark
-                                    ? tokens.onPureControl
-                                    : const Color(0xFFF8F6F3),
+                            backgroundColor: playBg,
+                            foregroundColor: playFg,
                             padding: const EdgeInsets.symmetric(vertical: 11),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(999),
@@ -768,10 +873,7 @@ class _YtmCollectionSheetState extends ConsumerState<YtmCollectionSheet> {
                           icon: TyfsIcon(
                             TyfsIconGlyph.play,
                             size: 14,
-                            color:
-                                Theme.of(context).brightness == Brightness.dark
-                                    ? tokens.onPureControl
-                                    : const Color(0xFFF8F6F3),
+                            color: playFg,
                             animateOnTap: false,
                           ),
                           label: const Text('Play all'),
@@ -806,6 +908,44 @@ class _YtmCollectionSheetState extends ConsumerState<YtmCollectionSheet> {
                         ),
                       ),
                     ],
+                  ),
+                ),
+              if (!_loading && _tracks.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      key: const Key('ytm_save_playlist_button'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor:
+                            _savedPlaylist != null ? tokens.accent : tokens.ink,
+                        side: BorderSide(
+                          color: _savedPlaylist != null
+                              ? tokens.accent.withAlpha(140)
+                              : tokens.border,
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                      onPressed:
+                          _savingPlaylist ? null : _saveOrDownloadPlaylist,
+                      icon: Icon(
+                        _savedPlaylist != null
+                            ? Icons.download_for_offline_outlined
+                            : Icons.playlist_add_rounded,
+                        size: 17,
+                      ),
+                      label: Text(
+                        _savingPlaylist
+                            ? 'Saving playlist...'
+                            : _savedPlaylist != null
+                                ? 'Saved · Download all (${_savedPlaylist!.tracks.where((t) => !t.isLocal && !t.isLive).length})'
+                                : 'Save as my playlist',
+                      ),
+                    ),
                   ),
                 ),
               Expanded(
@@ -860,7 +1000,7 @@ class _YtmCollectionSheetState extends ConsumerState<YtmCollectionSheet> {
                           ),
               ),
             ],
-          ),
+          ).withClassicArt(context),
         );
       },
     );

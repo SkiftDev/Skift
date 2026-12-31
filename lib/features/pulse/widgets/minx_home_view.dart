@@ -10,6 +10,7 @@ import '../../../core/models/home_feed.dart';
 import '../../../core/models/media_track.dart';
 import '../../../core/models/ytm_region_filter.dart';
 import '../../../core/providers/skift_providers.dart';
+import '../../../core/theme/cover_color_extractor.dart';
 import '../../../core/theme/skift_scroll_behavior.dart';
 import '../../../shared/widgets/animated_playing_bars.dart';
 import '../../../shared/widgets/skift_skeleton.dart';
@@ -203,9 +204,8 @@ class _MinxHomeViewState extends ConsumerState<MinxHomeView> {
       for (final t in widget.liveRecentTracks) t.id,
       if (widget.activeTrackId != null) widget.activeTrackId!,
     };
-    final fresh = pool
-        .where((t) => !recentIds.contains(t.id))
-        .toList(growable: false);
+    final fresh =
+        pool.where((t) => !recentIds.contains(t.id)).toList(growable: false);
     final candidates = fresh.isNotEmpty ? fresh : pool;
     final picked = candidates[_rng.nextInt(candidates.length)];
     final queue = <MediaTrack>[
@@ -313,8 +313,7 @@ class _MinxHomeViewState extends ConsumerState<MinxHomeView> {
         : const <YtmHomeChip>[];
     final genres = HomeGenreSpec.forSource(widget.preferredSource);
 
-    final filterRailHeight =
-        46.0 + ((textScale - 1.0).clamp(0.0, 0.5) * 14.0);
+    final filterRailHeight = 46.0 + ((textScale - 1.0).clamp(0.0, 0.5) * 14.0);
 
     return ColoredBox(
       color: expressive ? Colors.transparent : MinxPalette.canvas(context),
@@ -382,8 +381,7 @@ class _MinxHomeViewState extends ConsumerState<MinxHomeView> {
                     if (liveYtmChips.isNotEmpty) {
                       final chip = isAll ? null : liveYtmChips[index - 1];
                       final active = isAll
-                          ? (selectedYtmChip == null &&
-                              selectedGenreId == null)
+                          ? (selectedYtmChip == null && selectedGenreId == null)
                           : selectedYtmChip?.params == chip!.params;
                       return Center(
                         child: MinxGlassPill(
@@ -410,9 +408,8 @@ class _MinxHomeViewState extends ConsumerState<MinxHomeView> {
                         selected: active,
                         onTap: () {
                           if (haptics) HapticFeedback.selectionClick();
-                          ref
-                              .read(ytmSelectedHomeChipProvider.notifier)
-                              .state = null;
+                          ref.read(ytmSelectedHomeChipProvider.notifier).state =
+                              null;
                           ref.read(homeSelectedGenreProvider.notifier).state =
                               (isAll || active) ? null : genre!.id;
                         },
@@ -673,15 +670,17 @@ class _MinxHomeViewState extends ConsumerState<MinxHomeView> {
         final recentFirstId = widget.liveRecentTracks.isNotEmpty
             ? widget.liveRecentTracks.first.id
             : null;
-        final loadedFirstId =
-            widget.loadedTracks.isNotEmpty ? widget.loadedTracks.first.id : null;
-        final quickValid = identical(_quickRecentRef, widget.liveRecentTracks) &&
-            _quickRecentLen == widget.liveRecentTracks.length &&
-            _quickRecentFirstId == recentFirstId &&
-            identical(_quickLoadedRef, widget.loadedTracks) &&
-            _quickLoadedLen == widget.loadedTracks.length &&
-            _quickLoadedFirstId == loadedFirstId &&
-            _quickColsKey == quickColumns;
+        final loadedFirstId = widget.loadedTracks.isNotEmpty
+            ? widget.loadedTracks.first.id
+            : null;
+        final quickValid =
+            identical(_quickRecentRef, widget.liveRecentTracks) &&
+                _quickRecentLen == widget.liveRecentTracks.length &&
+                _quickRecentFirstId == recentFirstId &&
+                identical(_quickLoadedRef, widget.loadedTracks) &&
+                _quickLoadedLen == widget.loadedTracks.length &&
+                _quickLoadedFirstId == loadedFirstId &&
+                _quickColsKey == quickColumns;
         final List<MediaTrack> dedupQuick;
         if (quickValid) {
           dedupQuick = _cachedDedupQuick;
@@ -764,8 +763,9 @@ class _MinxHomeViewState extends ConsumerState<MinxHomeView> {
                       tracks: feed.serverVaultTracks,
                     ),
                 ];
-                final filtered =
-                    rawShelves.where((s) => s.hasContent).toList(growable: false);
+                final filtered = rawShelves
+                    .where((s) => s.hasContent)
+                    .toList(growable: false);
                 final planned = _planShelves(filtered);
                 _shelvesFeedRef = feed;
                 _shelvesExtraRef = widget.extraYtmShelves;
@@ -792,7 +792,66 @@ class _MinxHomeViewState extends ConsumerState<MinxHomeView> {
         final quickTileHeight =
             64.0 + ((textScale - 1.0).clamp(0.0, 0.5) * 14.0);
         final quickRows = ((1 + dedupQuick.length) / quickColumns).ceil();
-        final effectiveLikedCount = widget.likedCount ?? widget.favorites.length;
+        final effectiveLikedCount =
+            widget.likedCount ?? widget.favorites.length;
+
+        final expressive = MinxPalette.isExpressive(context);
+        Widget quickTile(int index) {
+          if (index == 0) {
+            return _MRQuickTile(
+              key: const Key('minx_home_liked_tile'),
+              title: 'Liked Songs',
+              subtitle: effectiveLikedCount == 0
+                  ? 'Your favorites'
+                  : '$effectiveLikedCount saved',
+              icon: Icons.favorite_rounded,
+              accent: MinxPalette.useExpressiveIcons(context)
+                  ? (MinxPalette.isDark(context)
+                      ? const Color(0xFFE598AC)
+                      : const Color(0xFFB8546E))
+                  : MinxPalette.liveAccent(context),
+              onTap: widget.onOpenLiked,
+            );
+          }
+          final t = dedupQuick[index - 1];
+          if (expressive) {
+            final queue =
+                widget.loadedTracks.isEmpty ? dedupQuick : widget.loadedTracks;
+            return MinxMediaRow(
+              track: t,
+              coverSize: 40,
+              isActive: widget.activeTrackId == t.id,
+              isPlaying: widget.activeTrackId == t.id && widget.isPlaying,
+              showBadge: showTrackIndicators,
+              hideGenericStreamBadge: true,
+              trailing: t.durationSec > 0
+                  ? Text(
+                      t.formattedDuration,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: MinxPalette.secondaryLabel(context),
+                      ),
+                    )
+                  : null,
+              onTap: () => widget.onPlayTrack(t, queue),
+              onMore: () => widget.onOpenTrackOptions(t, queue),
+              onLongPress: () => widget.onOpenTrackOptions(t, queue),
+            );
+          }
+          return _MRQuickTrackTile(
+            track: t,
+            isActive: widget.activeTrackId == t.id,
+            isPlaying: widget.activeTrackId == t.id && widget.isPlaying,
+            onTap: () => widget.onPlayTrack(
+              t,
+              widget.loadedTracks.isEmpty ? dedupQuick : widget.loadedTracks,
+            ),
+            onLongPress: () => widget.onOpenTrackOptions(
+              t,
+              widget.loadedTracks.isEmpty ? dedupQuick : widget.loadedTracks,
+            ),
+          );
+        }
 
         return [
           // 1. Sleek compact Instant Discovery Strip (Shuffle Mix + Surprise Me)
@@ -812,17 +871,36 @@ class _MinxHomeViewState extends ConsumerState<MinxHomeView> {
               ),
             ),
 
-          // 2. Quick Access Bento Grid
+          if (expressive && discoveryPool.isNotEmpty)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              sliver: SliverToBoxAdapter(
+                child: _FeaturedMix(
+                  key: ValueKey(
+                    CoverColorExtractor.cacheKeyFor(discoveryPool.first),
+                  ),
+                  track: discoveryPool.first,
+                  onPlay: () =>
+                      widget.onPlayTrack(discoveryPool.first, discoveryPool),
+                  onMore: () => widget.onOpenTrackOptions(
+                    discoveryPool.first,
+                    discoveryPool,
+                  ),
+                ),
+              ),
+            ),
           SliverToBoxAdapter(
             child: MinxSectionHeader(
-              title: 'Quick Access',
-              subtitle: widget.offlineMode
-                  ? 'Available offline'
-                  : _isSoundCloud
-                      ? null
-                      : widget.liveRecentTracks.isNotEmpty
-                          ? 'Pick up where you left off'
-                          : 'Instant shortcuts',
+              title: expressive ? 'Quick play' : 'Quick Access',
+              subtitle: expressive
+                  ? null
+                  : widget.offlineMode
+                      ? 'Available offline'
+                      : _isSoundCloud
+                          ? null
+                          : widget.liveRecentTracks.isNotEmpty
+                              ? 'Pick up where you left off'
+                              : 'Instant shortcuts',
               padding: EdgeInsets.fromLTRB(
                 20,
                 discoveryPool.isNotEmpty ? 16 : 12,
@@ -834,55 +912,28 @@ class _MinxHomeViewState extends ConsumerState<MinxHomeView> {
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             sliver: SliverToBoxAdapter(
-              child: SizedBox(
-                height: quickRows * quickTileHeight + (quickRows - 1) * 10,
-                child: HomeCardBurst(
-                  load: widget.cardLoad,
-                  reduceMotion: reduceMotion,
-                  child: HomeCardGrid(
-                    columns: quickColumns,
-                    firstTrackIndex: 1, // Liked Songs occupies slot zero.
-                    gap: 10,
-                    children: List.generate(1 + dedupQuick.length, (index) {
-                      if (index == 0) {
-                        return _MRQuickTile(
-                          key: const Key('minx_home_liked_tile'),
-                          title: 'Liked Songs',
-                          subtitle: effectiveLikedCount == 0
-                              ? 'Your favorites'
-                              : '$effectiveLikedCount saved',
-                          icon: Icons.favorite_rounded,
-                          accent: MinxPalette.useExpressiveIcons(context)
-                              ? (MinxPalette.isDark(context)
-                                  ? const Color(0xFFE598AC)
-                                  : const Color(0xFFB8546E))
-                              : MinxPalette.liveAccent(context),
-                          onTap: widget.onOpenLiked,
-                        );
-                      }
-                      final t = dedupQuick[index - 1];
-                      return _MRQuickTrackTile(
-                        track: t,
-                        isActive: widget.activeTrackId == t.id,
-                        isPlaying:
-                            widget.activeTrackId == t.id && widget.isPlaying,
-                        onTap: () => widget.onPlayTrack(
-                          t,
-                          widget.loadedTracks.isEmpty
-                              ? dedupQuick
-                              : widget.loadedTracks,
+              child: expressive
+                  ? MinxGroupedCard(
+                      key: const Key('expressive_quick_play'),
+                      showDividers: false,
+                      padding: const EdgeInsets.all(4),
+                      children: List.generate(1 + dedupQuick.length, quickTile),
+                    )
+                  : SizedBox(
+                      height:
+                          quickRows * quickTileHeight + (quickRows - 1) * 10,
+                      child: HomeCardBurst(
+                        load: widget.cardLoad,
+                        reduceMotion: reduceMotion,
+                        child: HomeCardGrid(
+                          columns: quickColumns,
+                          firstTrackIndex: 1, // Liked Songs occupies slot zero.
+                          gap: 10,
+                          children:
+                              List.generate(1 + dedupQuick.length, quickTile),
                         ),
-                        onLongPress: () => widget.onOpenTrackOptions(
-                          t,
-                          widget.loadedTracks.isEmpty
-                              ? dedupQuick
-                              : widget.loadedTracks,
-                        ),
-                      );
-                    }),
-                  ),
-                ),
-              ),
+                      ),
+                    ),
             ),
           ),
 
@@ -1210,11 +1261,17 @@ class _MinxHomeViewState extends ConsumerState<MinxHomeView> {
                       accent: null,
                     );
               return MinxMediaCard(
-                coverBuilder: _shuffleCover(item.isBrowsableCollection ? null : track?.id),
+                coverBuilder: _shuffleCover(
+                  item.isBrowsableCollection ? null : track?.id,
+                ),
                 width: 152,
-                title: item.track == null ? item.title : context.musicTitle(item.title),
+                title: item.track == null
+                    ? item.title
+                    : context.musicTitle(item.title),
                 subtitle: item.subtitle.isNotEmpty
-                    ? (item.track == null ? item.subtitle : context.musicArtist(item.subtitle))
+                    ? (item.track == null
+                        ? item.subtitle
+                        : context.musicArtist(item.subtitle))
                     : item.badgeLabel,
                 badgeText: showTrackIndicators ? badge.label : null,
                 badgeIcon: showTrackIndicators ? badge.icon : null,
@@ -1353,8 +1410,7 @@ class _MinxHomeViewState extends ConsumerState<MinxHomeView> {
                   showBadge: showTrackIndicators,
                   hideGenericStreamBadge: true,
                   isActive: widget.activeTrackId == t.id,
-                  isPlaying:
-                      widget.activeTrackId == t.id && widget.isPlaying,
+                  isPlaying: widget.activeTrackId == t.id && widget.isPlaying,
                   onTap: () => widget.onPlayTrack(t, shelf.tracks),
                   onMore: () => widget.onOpenTrackOptions(t, shelf.tracks),
                 ),
@@ -1387,14 +1443,53 @@ class _MinxInstantDiscoveryStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final expressive = MinxPalette.isExpressive(context);
     final dark = MinxPalette.isDark(context);
-    final radius = BorderRadius.circular(expressive ? 20 : 14);
-    final badgeRadius = BorderRadius.circular(expressive ? 10.5 : 9.0);
+    if (expressive) {
+      final hour = DateTime.now().hour;
+      final greeting = hour < 12
+          ? 'Rise and shine'
+          : hour < 18
+              ? 'Good afternoon'
+              : 'Good evening';
+      return Row(
+        children: [
+          Expanded(
+            child: Text(
+              greeting,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 24,
+                height: 1.1,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -.65,
+                color: MinxPalette.label(context),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          IconButton.filledTonal(
+            key: const Key('minx_home_shuffle_mix_btn'),
+            tooltip: 'Shuffle Mix',
+            icon: const Icon(Icons.shuffle_rounded),
+            onPressed: onShuffleMix,
+          ),
+          const SizedBox(width: 4),
+          IconButton.filledTonal(
+            key: const Key('minx_home_surprise_btn'),
+            tooltip: 'Surprise Me',
+            icon: const Icon(Icons.auto_awesome_rounded),
+            onPressed: onSurpriseMe,
+          ),
+        ],
+      );
+    }
+    final radius = BorderRadius.circular(14);
+    final badgeRadius = BorderRadius.circular(9);
 
     // Eye-friendly smoked satin-slate & emerald-teal accent (harmonizes with
     // dark canvas and pairs seamlessly beside the aurora Surprise Me tile).
-    final shuffleAccent = expressive
-        ? MinxPalette.expressivePrimary(context)
-        : (dark ? const Color(0xFF4CE0B3) : const Color(0xFF0D8A6A));
+    final shuffleAccent =
+        dark ? const Color(0xFF4CE0B3) : const Color(0xFF0D8A6A);
     final shuffleFg = dark ? const Color(0xFFF3F6FA) : const Color(0xFF141923);
     final shuffleMuted =
         dark ? const Color(0xFF98A4B8) : const Color(0xFF536073);
@@ -1417,8 +1512,16 @@ class _MinxInstantDiscoveryStrip extends StatelessWidget {
             ],
           );
     final shuffleBorder = dark
-        ? Color.lerp(Colors.white.withAlpha(28), shuffleAccent.withAlpha(78), 0.45)!
-        : Color.lerp(Colors.black.withAlpha(18), shuffleAccent.withAlpha(68), 0.45)!;
+        ? Color.lerp(
+            Colors.white.withAlpha(28),
+            shuffleAccent.withAlpha(78),
+            0.45,
+          )!
+        : Color.lerp(
+            Colors.black.withAlpha(18),
+            shuffleAccent.withAlpha(68),
+            0.45,
+          )!;
 
     return Row(
       children: [
@@ -1562,9 +1665,8 @@ class _MinxQuickPicksPagerState extends State<_MinxQuickPicksPager> {
     if (_controller != null && (_lastFraction - fraction).abs() < 0.01) {
       return _controller!;
     }
-    final initialPage = _controller?.hasClients == true
-        ? (_controller!.page?.round() ?? 0)
-        : 0;
+    final initialPage =
+        _controller?.hasClients == true ? (_controller!.page?.round() ?? 0) : 0;
     _controller?.dispose();
     _lastFraction = fraction;
     _controller = PageController(
@@ -1585,8 +1687,7 @@ class _MinxQuickPicksPagerState extends State<_MinxQuickPicksPager> {
     final width = MediaQuery.sizeOf(context).width;
     final fraction = width >= 680 ? 0.56 : 0.89;
     final controller = _ensureController(fraction);
-    final pageCount =
-        (widget.tracks.length / _rowsPerPage).ceil().clamp(1, 6);
+    final pageCount = (widget.tracks.length / _rowsPerPage).ceil().clamp(1, 6);
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     final rowH = 66.0 + ((textScale - 1.0).clamp(0.0, 0.5) * 14.0);
     final visibleRows = widget.tracks.length.clamp(1, _rowsPerPage);
@@ -1657,9 +1758,8 @@ class _MinxPillButton extends StatelessWidget {
         : (!dark && !expressive
             ? const Color(0xFFF2F2F7)
             : MinxPalette.elevatedFill(context));
-    final fg = primary
-        ? MinxPalette.monoPillFg(context)
-        : MinxPalette.label(context);
+    final fg =
+        primary ? MinxPalette.monoPillFg(context) : MinxPalette.label(context);
     final radius = BorderRadius.circular(expressive ? 999 : 12);
 
     return Material(
@@ -1927,7 +2027,9 @@ class _MinxVideoWideCard extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                item.track == null ? item.title : context.musicTitle(item.title),
+                item.track == null
+                    ? item.title
+                    : context.musicTitle(item.title),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -1939,7 +2041,11 @@ class _MinxVideoWideCard extends StatelessWidget {
               ),
               const SizedBox(height: 1),
               Text(
-                item.subtitle.isNotEmpty ? (item.track == null ? item.subtitle : context.musicArtist(item.subtitle)) : 'Music Video',
+                item.subtitle.isNotEmpty
+                    ? (item.track == null
+                        ? item.subtitle
+                        : context.musicArtist(item.subtitle))
+                    : 'Music Video',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 12, color: muted),
@@ -2159,7 +2265,9 @@ class _MRQuickTrackTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 1),
                     Text(
-                      track.artist.isNotEmpty ? context.musicArtist(track.artist) : 'Track',
+                      track.artist.isNotEmpty
+                          ? context.musicArtist(track.artist)
+                          : 'Track',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -2370,3 +2478,126 @@ class _MREmptyCard extends StatelessWidget {
 
 MinxCoverBuilder _shuffleCover(String? id) =>
     (cover, onTap) => cover.orcaSong(id, onTap);
+
+class _FeaturedMix extends StatefulWidget {
+  const _FeaturedMix({
+    required this.track,
+    required this.onPlay,
+    required this.onMore,
+    super.key,
+  });
+  final MediaTrack track;
+  final VoidCallback onPlay;
+  final VoidCallback onMore;
+
+  @override
+  State<_FeaturedMix> createState() => _FeaturedMixState();
+}
+
+class _FeaturedMixState extends State<_FeaturedMix> {
+  late final _palette = CoverColorExtractor.resolve(widget.track);
+
+  @override
+  Widget build(BuildContext context) {
+    final track = widget.track;
+    return FutureBuilder<CoverAtmosphere>(
+      future: _palette,
+      initialData: CoverColorExtractor.peekCached(track),
+      builder: (context, snapshot) {
+        final cover = snapshot.data;
+        final scheme = ColorScheme.fromSeed(
+          seedColor: cover == null || cover.isDefault
+              ? MinxPalette.expressivePrimary(context)
+              : cover.glowColor,
+          brightness: Theme.of(context).brightness,
+        );
+        final ink = scheme.onPrimaryContainer;
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final side = (constraints.maxWidth * .45).clamp(96.0, 220.0);
+            return Material(
+              key: const Key('expressive_featured_mix'),
+              color: scheme.primaryContainer,
+              animationDuration: const Duration(milliseconds: 250),
+              borderRadius: BorderRadius.circular(24),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: widget.onPlay,
+                onLongPress: widget.onMore,
+                child: Stack(
+                  children: [
+                    Row(
+                      children: [
+                        TrackArtwork(
+                          imageUrl: track.effectiveArtwork,
+                          localPath: track.localCoverPath,
+                          seed: track.accentSeed,
+                          size: side,
+                          radius: 0,
+                          isLive: track.isLive,
+                          fallbackVideoId: track.videoId ?? '',
+                        ),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 14, 12, 58),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  context.musicTitle(track.title),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: ink,
+                                    fontSize: side < 150 ? 17 : 21,
+                                    height: 1.1,
+                                    letterSpacing: -.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  context.musicArtist(track.artist),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: ink.withAlpha(210),
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Positioned(
+                      right: 6,
+                      bottom: 6,
+                      child: IconButton.filled(
+                        tooltip: 'Play featured track',
+                        style: IconButton.styleFrom(
+                          fixedSize: const Size.square(48),
+                          backgroundColor: scheme.primary,
+                          foregroundColor: scheme.onPrimary,
+                          shape: const StarBorder(
+                            points: 10,
+                            innerRadiusRatio: .83,
+                            pointRounding: .7,
+                            valleyRounding: .3,
+                          ),
+                        ),
+                        onPressed: widget.onPlay,
+                        icon: const Icon(Icons.play_arrow_rounded, size: 28),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}

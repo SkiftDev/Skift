@@ -619,7 +619,7 @@ class _RadioHexMapCardState extends State<RadioHexMapCard>
     final bins = _buildBins(lod);
     final mapHeight = widget.fullHeight ? 420.0 : 272.0;
 
-    const broadcastOrange = Color(0xFFD6DCE8);
+    const broadcastOrange = Color(0xFFD5BEFF);
     const broadcastCoral = Color(0xFFFB7185);
     final hairline = broadcastOrange.withAlpha(56);
 
@@ -629,7 +629,7 @@ class _RadioHexMapCardState extends State<RadioHexMapCard>
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF101216), Color(0xFF07080B)],
+          colors: [Color(0xFF302441), Color(0xFF191523)],
         ),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
@@ -638,7 +638,7 @@ class _RadioHexMapCardState extends State<RadioHexMapCard>
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withAlpha(110),
+            color: Colors.black.withAlpha(32),
             blurRadius: 22,
             offset: const Offset(0, 8),
           ),
@@ -647,11 +647,11 @@ class _RadioHexMapCardState extends State<RadioHexMapCard>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Minimalist iOS-style Broadcast Map Header Bar
+          // Broadcast map controls
           Container(
             padding: const EdgeInsets.fromLTRB(13, 10, 11, 10),
             decoration: BoxDecoration(
-              color: const Color(0xFF0E1014),
+              color: const Color(0xFF382954),
               borderRadius: BorderRadius.vertical(
                 top: const Radius.circular(19),
                 bottom: _collapsed && !widget.fullHeight
@@ -693,7 +693,7 @@ class _RadioHexMapCardState extends State<RadioHexMapCard>
                               overflow: TextOverflow.ellipsis,
                               style: context.text.titleSmall?.copyWith(
                                 color: const Color(0xFFF5F6F8),
-                                fontSize: 13.5,
+                                fontSize: 16,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: -0.2,
                               ),
@@ -709,8 +709,8 @@ class _RadioHexMapCardState extends State<RadioHexMapCard>
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: context.text.bodySmall?.copyWith(
-                          color: const Color(0xFF8E9096),
-                          fontSize: 10.6,
+                          color: const Color(0xFFC5BBD6),
+                          fontSize: 12,
                         ),
                       ),
                     ],
@@ -997,7 +997,7 @@ class _RadioHexMapCardState extends State<RadioHexMapCard>
                                               ?.copyWith(
                                             color: active
                                                 ? lensAccent
-                                                : const Color(0xFF8E9096),
+                                                : const Color(0xFFC5BBD6),
                                             fontSize: 9.2,
                                             fontWeight: active
                                                 ? FontWeight.w700
@@ -1097,7 +1097,7 @@ class _RadioHexMapCardState extends State<RadioHexMapCard>
                                   Text(
                                     'MAP LAYERS',
                                     style: SkiftTheme.mono(
-                                      color: const Color(0xFF8E9096),
+                                      color: const Color(0xFFC5BBD6),
                                       size: 8.8,
                                       weight: FontWeight.w800,
                                       letterSpacing: 0.8,
@@ -1136,7 +1136,7 @@ class _RadioHexMapCardState extends State<RadioHexMapCard>
                                     runSpacing: 4,
                                     children: [
                                       _LegendDot(
-                                        color: Color(0xFFD6DCE8),
+                                        color: Color(0xFFD5BEFF),
                                         label: '1–3',
                                       ),
                                       _LegendDot(
@@ -1658,7 +1658,7 @@ class _SignalAtlasHexPainter extends CustomPainter {
             center: Alignment.center,
             radius: 0.9,
             colors: [
-              const Color(0xFFD6DCE8).withAlpha(24),
+              const Color(0xFFD5BEFF).withAlpha(24),
               Colors.transparent,
             ],
           ).createShader(rect),
@@ -1844,7 +1844,7 @@ class _SignalAtlasHexPainter extends CustomPainter {
             pt,
             rRing,
             Paint()
-              ..color = const Color(0xFFD6DCE8)
+              ..color = const Color(0xFFD5BEFF)
                   .withAlpha(((1.0 - phase) * 95).round())
               ..style = PaintingStyle.stroke
               ..strokeWidth = 1.1,
@@ -2108,7 +2108,7 @@ class _SignalAtlasHexPainter extends CustomPainter {
         );
         canvas.drawRRect(
           rrect.shift(const Offset(0, 2)),
-          Paint()..color = Colors.black.withAlpha(110),
+          Paint()..color = Colors.black.withAlpha(32),
         );
         canvas.drawRRect(
           rrect,

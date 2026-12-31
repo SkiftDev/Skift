@@ -52,7 +52,7 @@ class SkiftSoundLabDsp {
     AudioFxState fx, {
     required bool isLiveTrack,
   }) {
-    if (isLiveTrack || fx.masterBypass) return false;
+    if (isLiveTrack || fx.masterBypass || !fx.soundLabFxEnabled) return false;
     return fx.reverbWet > 0.01 || fx.delayMix > 0.01;
   }
 
@@ -175,6 +175,8 @@ class SkiftSoundLabDsp {
         ? BoomBoxBassPlusProfile.limiterThresholdDb
         : fx.limiterThresholdDb;
 
+    final fxOn = fx.soundLabFxEnabled;
+
     return <String, dynamic>{
       'masterBypass': fx.masterBypass,
       if (initial) 'initial': true,
@@ -190,30 +192,30 @@ class SkiftSoundLabDsp {
       'autoPreamp': effectiveAutoPreamp,
       'liveBroadcastBypass': isLiveTrack,
       // Module 01: Tempo & Tape
-      'tapeWobble': fx.tapeWobble.clamp(0.0, 1.0),
-      'vinylCrackle': fx.vinylCrackle.clamp(0.0, 1.0),
+      'tapeWobble': fxOn ? fx.tapeWobble.clamp(0.0, 1.0) : 0.0,
+      'vinylCrackle': fxOn ? fx.vinylCrackle.clamp(0.0, 1.0) : 0.0,
       // Module 03: Convolution-Style Reverb
       'reverbSpace': fx.reverbSpace.id,
-      'reverbWet': fx.reverbWet.clamp(0.0, 1.0),
+      'reverbWet': fxOn ? fx.reverbWet.clamp(0.0, 1.0) : 0.0,
       'reverbDecay': fx.reverbDecay.clamp(0.3, 8.0),
       'reverbPreDelayMs': fx.reverbPreDelayMs.clamp(0.0, 200.0),
       'reverbHfDampingHz': fx.reverbHfDampingHz.clamp(800.0, 16000.0),
       // Module 04: Stereo Delay
       'delayPingPong': fx.delayPingPong,
-      'delayMix': fx.delayMix.clamp(0.0, 1.0),
+      'delayMix': fxOn ? fx.delayMix.clamp(0.0, 1.0) : 0.0,
       'delayTimeMs': fx.delayTimeMs.clamp(20.0, 1000.0),
       'delayFeedback': fx.delayFeedback.clamp(0.0, 0.90),
       'delayToneHz': fx.delayToneHz.clamp(400.0, 14000.0),
       // Module 05: Stutter Gate & Auto-Pan
       'stutterShape': fx.stutterShape.id,
-      'stutterDepth': fx.stutterDepth.clamp(0.0, 1.0),
+      'stutterDepth': fxOn ? fx.stutterDepth.clamp(0.0, 1.0) : 0.0,
       'stutterRateHz': fx.stutterRateHz.clamp(0.5, 24.0),
-      'autoPanDepth': fx.autoPanDepth.clamp(0.0, 1.0),
+      'autoPanDepth': fxOn ? fx.autoPanDepth.clamp(0.0, 1.0) : 0.0,
       'autoPanRateHz': fx.autoPanRateHz.clamp(0.1, 10.0),
       // Module 06: Saturation, Bitcrusher & Chorus
-      'overdrive': fx.overdrive.clamp(0.0, 1.0),
-      'bitcrusher': fx.bitcrusher.clamp(0.0, 1.0),
-      'chorusMix': fx.chorusMix.clamp(0.0, 1.0),
+      'overdrive': fxOn ? fx.overdrive.clamp(0.0, 1.0) : 0.0,
+      'bitcrusher': fxOn ? fx.bitcrusher.clamp(0.0, 1.0) : 0.0,
+      'chorusMix': fxOn ? fx.chorusMix.clamp(0.0, 1.0) : 0.0,
       'chorusRateHz': fx.chorusRateHz.clamp(0.1, 8.0),
       // Module 07: Skift EQ Stage 1 Parallel LP Bass & HP Treble (Band.y maps 0..15 dB -> [0..1])
       'toneEnabled': bassPlus || fx.toneEnabled || hasBoomBoxOverlay,
@@ -226,25 +228,26 @@ class SkiftSoundLabDsp {
       'trebleFreqHz': effectiveTrebleFreq.clamp(5000.0, 15000.0),
       'trebleQ': effectiveTrebleQ.clamp(0.1, 2.0),
       // Module 08: Dynamics Compressor
-      'compMix': fx.compMix.clamp(0.0, 1.0),
+      'compMix': fxOn ? fx.compMix.clamp(0.0, 1.0) : 0.0,
       'compThresholdDb': fx.compThresholdDb.clamp(-45.0, 0.0),
       'compRatio': fx.compRatio.clamp(1.5, 20.0),
       'compMakeupDb': fx.compMakeupDb.clamp(0.0, 15.0),
       'compAttackMs': fx.compAttackMs.clamp(1.0, 100.0),
       'compReleaseMs': fx.compReleaseMs.clamp(30.0, 600.0),
       // Module 09: Spatial, StereoX Pro Expander, Smart Mono, BS2B Crossfeed & Audio Services
-      'spatialAudioService': fx.spatialAudioService.id,
-      'spatial8d': fx.spatial8d,
-      'stereoPan': fx.stereoPan.clamp(-1.0, 1.0),
-      'stereoWidth': fx.stereoWidth.clamp(0.0, 2.0),
+      'spatialAudioService':
+          fxOn ? fx.spatialAudioService.id : SpatialAudioService.off.id,
+      'spatial8d': fxOn && fx.spatial8d,
+      'stereoPan': fxOn ? fx.stereoPan.clamp(-1.0, 1.0) : 0.0,
+      'stereoWidth': fxOn ? fx.stereoWidth.clamp(0.0, 2.0) : 1.0,
       'orbit8dSpeedHz': fx.orbit8dSpeedHz.clamp(0.05, 1.50),
-      'monoDownmix': fx.monoDownmix,
-      'swapChannels': fx.swapChannels,
+      'monoDownmix': fxOn && fx.monoDownmix,
+      'swapChannels': fxOn && fx.swapChannels,
       'monoMode': fx.monoMode.id,
-      'monoBassHz': fx.monoBassHz.clamp(0.0, 300.0),
-      'stereoExpander': fx.stereoExpander.clamp(0.0, 1.0),
-      'centerFocusDb': fx.centerFocusDb.clamp(-6.0, 6.0),
-      'crossfeedLevel': fx.crossfeedLevel.clamp(0.0, 1.0),
+      'monoBassHz': fxOn ? fx.monoBassHz.clamp(0.0, 300.0) : 0.0,
+      'stereoExpander': fxOn ? fx.stereoExpander.clamp(0.0, 1.0) : 0.0,
+      'centerFocusDb': fxOn ? fx.centerFocusDb.clamp(-6.0, 6.0) : 0.0,
+      'crossfeedLevel': fxOn ? fx.crossfeedLevel.clamp(0.0, 1.0) : 0.0,
       'crossfeedPreset': fx.crossfeedPreset,
       'autoIspHeadroom': fx.autoIspHeadroom,
       // Module 10: Graphic (5–32) and Parametric (64) EQ, Preamp, Limiter & Filter

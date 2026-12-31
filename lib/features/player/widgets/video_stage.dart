@@ -37,6 +37,7 @@ class YtSongVideoTogglePill extends StatefulWidget {
     required this.onSelectSong,
     required this.onSelectVideo,
     this.compact = false,
+    this.transportColors,
   });
 
   final PlayerMediaMode mode;
@@ -46,6 +47,7 @@ class YtSongVideoTogglePill extends StatefulWidget {
   final VoidCallback onSelectSong;
   final VoidCallback onSelectVideo;
   final bool compact;
+  final MinxTransportColors? transportColors;
 
   @override
   State<YtSongVideoTogglePill> createState() => _YtSongVideoTogglePillState();
@@ -105,19 +107,17 @@ class _YtSongVideoTogglePillState extends State<YtSongVideoTogglePill>
     final baseThumbHeight = trackHeight - pad * 2;
     final iconSize = widget.compact ? 16.5 : 18.0;
 
-    final trackBg = widget.isDark
-        ? Colors.white.withAlpha(22)
-        : const Color(0xFFE2DFD8);
-    final trackBorder = widget.isDark
-        ? Colors.white.withAlpha(26)
-        : const Color(0xFFCEC9BF);
-    final activeThumbBg = widget.isDark
-        ? Colors.white.withAlpha(46)
-        : const Color(0xFF34312C);
-    final activeIcon = widget.isDark ? Colors.white : const Color(0xFFF8F6F3);
-    final inactiveIcon = widget.isDark
-        ? Colors.white.withAlpha(155)
-        : const Color(0xFF5F5B54);
+    final colors = widget.transportColors;
+    final trackBg = colors?.fill(false) ??
+        (widget.isDark ? Colors.white.withAlpha(22) : const Color(0xFFE2DFD8));
+    final trackBorder = colors?.outline ??
+        (widget.isDark ? Colors.white.withAlpha(26) : const Color(0xFFCEC9BF));
+    final activeThumbBg = colors?.fill(true) ??
+        (widget.isDark ? Colors.white.withAlpha(46) : const Color(0xFF34312C));
+    final activeIcon = colors?.icon(true) ??
+        (widget.isDark ? Colors.white : const Color(0xFFF8F6F3));
+    final inactiveIcon = colors?.icon(false) ??
+        (widget.isDark ? Colors.white.withAlpha(155) : const Color(0xFF5F5B54));
 
     return AnimatedBuilder(
       animation: Listenable.merge(<Listenable>[_posCtrl, _squashCtrl]),

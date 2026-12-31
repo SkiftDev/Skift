@@ -1,3 +1,4 @@
+import '../../shared/widgets/classic_backdrop.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -11,6 +12,7 @@ import '../../core/models/radio_station.dart';
 import '../../core/network/direct_radio_client.dart';
 import '../../core/providers/skift_providers.dart';
 import '../../core/theme/skift_scroll_behavior.dart';
+import '../../shared/widgets/classic_heading.dart';
 import '../../core/theme/skift_theme.dart';
 import '../../shared/widgets/country_flag_icon.dart';
 import '../../shared/widgets/skift_offline_view.dart';
@@ -759,9 +761,8 @@ class _TunerScreenState extends ConsumerState<TunerScreen> {
         ),
         // Local collections filter immediately without submitting a directory
         // search, which would switch the listener back to Discover.
-        onSearchChanged: appleXTabIndex == 0
-            ? _onSearchChanged
-            : (_) => setState(() {}),
+        onSearchChanged:
+            appleXTabIndex == 0 ? _onSearchChanged : (_) => setState(() {}),
         onClearSearch: _clearSearch,
         onSelectCategory: _selectCategory,
         onOpenCountryPicker: () => _openCountryPicker(countries),
@@ -852,9 +853,9 @@ class _TunerScreenState extends ConsumerState<TunerScreen> {
       );
     }
 
-    final fg = SoundLabMinimalPalette.primaryText(context);
-    final muted = SoundLabMinimalPalette.subtleText(context);
-    final fill = SoundLabMinimalPalette.capsuleFill(context);
+    final fg = tokens.ink;
+    final muted = tokens.inkMuted;
+    final fill = tokens.surfaceHigh;
     final accent = radioAccent(context);
     final reduceMotion =
         ref.watch(appSettingsProvider.select((s) => s.reduceMotion)) ||
@@ -975,6 +976,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen> {
             return RadioStationRow(
               key: ValueKey(station.stableKey),
               station: station,
+              reduceMotion: reduceMotion,
               isActive: active,
               isPlaying: active && playing,
               isBuffering: active && buffering,
@@ -994,19 +996,9 @@ class _TunerScreenState extends ConsumerState<TunerScreen> {
         MediaQuery.textScalerOf(context).scale(14) > 16;
     Widget header() => Row(
           children: [
-            Expanded(
-              child: Text(
-                'Radio',
-                key: const Key('radio_screen_title'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.text.headlineLarge?.copyWith(
-                  color: fg,
-                  fontSize: 30,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -1,
-                ),
-              ),
+            const Expanded(
+              child:
+                  ClassicHeading('Radio', titleKey: Key('radio_screen_title')),
             ),
             if (hasDirectory)
               ConstrainedBox(
@@ -1082,13 +1074,21 @@ class _TunerScreenState extends ConsumerState<TunerScreen> {
                 Builder(
                   builder: (ctx) {
                     final selected = tab == _view;
-                    final color = selected ? accent : muted;
+                    final color = selected ? tokens.onClassicControl : fg;
+                    final tint = const [
+                      Color(0xffb69bff),
+                      Color(0xff56cfb6),
+                      Color(0xffff7693),
+                      Color(0xffffb669),
+                      Color(0xff7aaaff),
+                      Color(0xfff790cc),
+                    ][tab.index];
                     return Semantics(
                       selected: selected,
                       button: true,
                       child: InkWell(
                         key: Key('radio_view_${tab.name}'),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(24),
                         onTap: () {
                           Scrollable.of(ctx).position.ensureVisible(
                                 ctx.findRenderObject()!,
@@ -1099,23 +1099,50 @@ class _TunerScreenState extends ConsumerState<TunerScreen> {
                         },
                         child: AnimatedContainer(
                           duration: duration,
-                          margin: const EdgeInsets.only(right: 18),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          margin: const EdgeInsets.only(right: 6),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 12,
+                            horizontal: 13,
+                          ),
                           decoration: BoxDecoration(
-                            border: Border(
-                              bottom: BorderSide(
-                                width: 2.5,
-                                color: selected ? accent : Colors.transparent,
-                              ),
+                            color: selected
+                                ? tokens.classicControl
+                                : tokens.surface,
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(
+                              color: selected
+                                  ? Colors.transparent
+                                  : tokens.border.withAlpha(130),
                             ),
                           ),
                           child: Row(
                             children: [
-                              _RadioTabSvgIcon(
-                                key: Key('radio_view_icon_${tab.name}'),
-                                view: tab,
-                                size: 17,
-                                color: color,
+                              TweenAnimationBuilder<double>(
+                                key: ValueKey(selected),
+                                duration: reduceMotion
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 450),
+                                tween: Tween(
+                                  begin: selected && !reduceMotion ? 0 : 1,
+                                  end: 1,
+                                ),
+                                builder: (_, t, child) => Transform.rotate(
+                                  angle:
+                                      math.sin(t * math.pi * 2) * (1 - t) * .6,
+                                  child: Transform.scale(
+                                    scale: .7 +
+                                        .3 * Curves.easeOutBack.transform(t),
+                                    child: child,
+                                  ),
+                                ),
+                                child: _RadioTabSvgIcon(
+                                  key: Key('radio_view_icon_${tab.name}'),
+                                  view: tab,
+                                  color: isDark
+                                      ? tint
+                                      : Color.lerp(tint, Colors.black, .43)!,
+                                  size: 18,
+                                ),
                               ),
                               const SizedBox(width: 6),
                               Text(
@@ -1151,11 +1178,15 @@ class _TunerScreenState extends ConsumerState<TunerScreen> {
                       key: Key('radio_cat_$id'),
                       onPressed: () => _selectCategory(id),
                       style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        backgroundColor: selectedCategory == id ? fg : fill,
+                        padding: const EdgeInsets.symmetric(horizontal: 13),
+                        backgroundColor: selectedCategory == id
+                            ? (isDark
+                                ? const Color(0xffe2d8ff)
+                                : const Color(0xff473264))
+                            : Colors.transparent,
                         foregroundColor: selectedCategory == id
-                            ? (isDark ? Colors.black : Colors.white)
-                            : fg,
+                            ? (isDark ? const Color(0xff33214d) : Colors.white)
+                            : muted,
                         textStyle: context.text.labelLarge?.copyWith(
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
@@ -1171,7 +1202,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen> {
         );
 
     return ColoredBox(
-      color: SoundLabMinimalPalette.canvas(context),
+      color: tokens.canvas,
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 800),
@@ -1236,13 +1267,9 @@ class _TunerScreenState extends ConsumerState<TunerScreen> {
                             if (hasDirectory) searchBar(),
                             if (_view == _RadioView.countries)
                               searchBar(country: true),
-                            const SizedBox(height: 6),
-                            tabs(),
-                            Divider(
-                              height: 1,
-                              color: SoundLabMinimalPalette.hairline(context),
-                            ),
                             const SizedBox(height: 12),
+                            tabs(),
+                            const SizedBox(height: 8),
                             if (map) _timerOptions(),
                             if (discover && !offlineMode && !searching)
                               categories(),
@@ -1294,7 +1321,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen> {
                                       child: Text(
                                         heading,
                                         style: TextStyle(
-                                          fontSize: 19,
+                                          fontSize: 23,
                                           fontWeight: FontWeight.w800,
                                           color: fg,
                                           letterSpacing: -.45,
@@ -1320,6 +1347,10 @@ class _TunerScreenState extends ConsumerState<TunerScreen> {
                           itemBuilder: (context, index) {
                             final country = countryResults[index];
                             return ListTile(
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              selectedTileColor: tokens.classicControl,
                               contentPadding:
                                   const EdgeInsets.symmetric(horizontal: 6),
                               leading: CountryFlagIcon(
@@ -1357,7 +1388,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen> {
             ),
           ),
         ),
-      ),
+      ).withClassicArt(context),
     );
   }
 

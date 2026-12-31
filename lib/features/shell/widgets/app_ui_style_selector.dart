@@ -89,8 +89,22 @@ class AppUiStyleSelector extends ConsumerWidget {
           accent: accent,
         ),
 
-        // 3. MinX-M3E sub-preset & expressive palette controls
-        if (style.isMinxM3e) ...[
+        // 3. Classic / MinX-M3E sub-options
+        if (style == AppUiStyle.classic) ...[
+          const SizedBox(height: 16),
+          AppearanceGroup(
+            children: [
+              AppearanceToggle(
+                'Clean mode',
+                settings.classicCleanMode,
+                ctrl.setClassicCleanMode,
+                key: const Key('classic_clean_mode_row'),
+                switchKey: const Key('classic_clean_mode_toggle'),
+                hint: 'Hide the "Made for you" heading and floating shapes.',
+              ),
+            ],
+          ),
+        ] else if (style.isMinxM3e) ...[
           const SizedBox(height: 16),
           AppearanceSegments(
             key: const Key('minx_m3e_variant_selector'),

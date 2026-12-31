@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
+import 'classic_lab_style.dart';
 
 import '../../../core/models/audio_fx_state.dart';
 import '../../../core/theme/skift_theme.dart';
@@ -44,6 +45,8 @@ class SoundLabMinimalPalette {
   }
 
   static Color cardSurface(BuildContext context) {
+    final studio = ClassicLabStyle.of(context);
+    if (studio != null) return context.tokens.surfaceHigh;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     if (context.tokens.isAppleX) {
       return isDark ? const Color(0xFF1C1C1E) : const Color(0xFFF5F5F7);
@@ -55,6 +58,8 @@ class SoundLabMinimalPalette {
   }
 
   static Color capsuleFill(BuildContext context) {
+    final studio = ClassicLabStyle.of(context);
+    if (studio != null) return context.tokens.surface;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     if (context.tokens.isAppleX) {
       return isDark ? const Color(0xFF28282B) : const Color(0xFFEBEBF0);
@@ -110,6 +115,8 @@ class SoundLabMinimalPalette {
   }
 
   static Color switchAccent(BuildContext context) {
+    final studio = ClassicLabStyle.of(context);
+    if (studio != null) return studio.accent;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     if (context.tokens.isMinxM3e) {
       return isDark ? MinxPalette.signalGreen(context) : lightStudioGreen;
@@ -252,8 +259,8 @@ class SoundLabToggleRow extends StatelessWidget {
                   title,
                   style: context.text.titleMedium?.copyWith(
                     color: fg,
-                    fontSize: 15.2,
-                    fontWeight: FontWeight.w500,
+                    fontSize: ClassicLabStyle.of(context) != null ? 16 : 15.2,
+                    fontWeight: ClassicLabStyle.of(context) != null ? FontWeight.w700 : FontWeight.w500,
                     letterSpacing: -0.2,
                   ),
                 ),
@@ -275,6 +282,7 @@ class SoundLabToggleRow extends StatelessWidget {
           SkiftLuxurySwitch(
             value: value,
             semanticsLabel: title,
+            activeColor: ClassicLabStyle.of(context)?.accent,
             onChanged: onChanged,
           ),
         ],
@@ -473,14 +481,15 @@ class SoundLabCapsuleSegment<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final isMR = context.tokens.isMinxM3e;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final studio = ClassicLabStyle.of(context);
+    final reduceMotion = studio?.still ?? MediaQuery.disableAnimationsOf(context);
     final fg = isDark
         ? const Color(0xFFF6F7FA)
         : SoundLabMinimalPalette.primaryText(context);
     final muted = isDark
         ? const Color(0xFFB5BAC7)
         : SoundLabMinimalPalette.subtleText(context);
-    final trackBg = isMR
+    final trackBg = studio != null ? context.tokens.surfaceHigh : isMR
         ? (isDark
             ? MinxPalette.elevatedFill(context)
             : SoundLabMinimalPalette.lightWell)
@@ -495,7 +504,7 @@ class SoundLabCapsuleSegment<T> extends StatelessWidget {
             ? Colors.white.withAlpha(38)
             : SoundLabMinimalPalette.lightHairline);
     final pillDecoration = BoxDecoration(
-      color: isDark
+      color: studio != null ? context.tokens.classicControl : isDark
           ? (isMR ? MinxPalette.monoPillBg(context) : const Color(0xFFF4F1EC))
           : SoundLabMinimalPalette.lightActivePill,
       borderRadius: BorderRadius.circular(19),
@@ -520,7 +529,7 @@ class SoundLabCapsuleSegment<T> extends StatelessWidget {
 
     Widget buildTabItem(T item, {required bool scrollable}) {
       final isSelected = item == selected;
-      final labelColor = isSelected
+      final labelColor = studio != null && isSelected ? context.tokens.onClassicControl : isSelected
           ? (isDark
               ? (isMR
                   ? MinxPalette.monoPillFg(context)
@@ -1257,6 +1266,62 @@ class SoundLabMiniControlTile extends StatelessWidget {
   }
 }
 
+class EqFaderHeader extends StatelessWidget {
+  const EqFaderHeader({
+    super.key,
+    required this.title,
+    required this.muted,
+    required this.scrollable,
+  });
+
+  final String title;
+  final Color muted;
+  final bool scrollable;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                Text(
+                  title,
+                  style: SkiftTheme.mono(
+                    color: muted,
+                    size: 10,
+                    weight: FontWeight.w700,
+                    letterSpacing: 0.7,
+                  ),
+                ),
+                if (scrollable)
+                  Text(
+                    'Swipe for more bands',
+                    style: SkiftTheme.mono(
+                      color: muted,
+                      size: 9,
+                      weight: FontWeight.w600,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Hold, then drag to adjust. Double-tap to reset.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontSize: 11,
+                  color: muted,
+                ),
+          ),
+        ],
+      );
+}
+
 /// Elevated Skift vertical precision Equalizer fader deck inside a floating
 /// obsidian glass enclosure:
 /// - Etched `+12 / 0 / -12` dB rail markers
@@ -1309,6 +1374,15 @@ class SoundLabMinimalEqFaderBank extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const count = 10;
+    const minSlotW = 42.0;
+    const scaleWidth = 24.0;
+    const gap = 4.0;
+    const dividerWidth = 1.0;
+    const dividerPad = 5.0;
+    const trimWidth = 50.0;
+    const fullWidth = scaleWidth + gap + count * minSlotW +
+        dividerPad * 2 + dividerWidth + trimWidth;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final fg = SoundLabMinimalPalette.primaryText(context);
     final hairline = SoundLabMinimalPalette.hairline(context);
@@ -1325,39 +1399,12 @@ class SoundLabMinimalEqFaderBank extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Flexible(
-                child: Text(
-                  '10-BAND CONSOLE',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: SkiftTheme.mono(
-                    color: muted,
-                    size: 10.0,
-                    weight: FontWeight.w700,
-                    letterSpacing: 0.7,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    '2× TAP ZERO',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: SkiftTheme.mono(
-                      color: muted.withAlpha(155),
-                      size: 9.0,
-                      weight: FontWeight.w600,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) => EqFaderHeader(
+              title: '10-BAND CONSOLE',
+              muted: muted,
+              scrollable: constraints.maxWidth < fullWidth,
+            ),
           ),
           const SizedBox(height: 12),
           SizedBox(
@@ -1367,7 +1414,7 @@ class SoundLabMinimalEqFaderBank extends StatelessWidget {
               children: [
                 // Etched dB scale rail
                 SizedBox(
-                  width: 24,
+                  width: scaleWidth,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 52),
                     child: Column(
@@ -1402,13 +1449,11 @@ class SoundLabMinimalEqFaderBank extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: gap),
                 // Horizontally scrollable 10-band precision fader bank
                 Expanded(
                   child: LayoutBuilder(
                     builder: (context, constraints) {
-                      const count = 10;
-                      const minSlotW = 42.0;
                       final slotW = math.max(
                         minSlotW,
                         constraints.maxWidth / count,
@@ -1424,6 +1469,11 @@ class SoundLabMinimalEqFaderBank extends StatelessWidget {
                               final label = i < shortFreqLabels.length
                                   ? shortFreqLabels[i]
                                   : EqPreset.bandLabels[i];
+                              final bandColor = Color.lerp(
+                                const Color(0xffabccff),
+                                i < count / 2 ? const Color(0xffffa57d) : const Color(0xff82e4ce),
+                                (2 * i / math.max(1, count - 1) - 1).abs(),
+                              )!;
                               return SizedBox(
                                 width: slotW,
                                 child: _MinimalVerticalFaderColumn(
@@ -1435,7 +1485,9 @@ class SoundLabMinimalEqFaderBank extends StatelessWidget {
                                   value: db,
                                   min: -12.0,
                                   max: 12.0,
-                                  accent: db < -0.05 ? cutAccent : accent,
+                                  accent: ClassicLabStyle.of(context) != null
+                                      ? (isDark ? bandColor : Color.lerp(bandColor, Colors.black, .43)!)
+                                      : db < -0.05 ? cutAccent : accent,
                                   locked: false,
                                   onChanged: (next) => onBandChanged(i, next),
                                 ),
@@ -1450,17 +1502,17 @@ class SoundLabMinimalEqFaderBank extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     vertical: 20,
-                    horizontal: 5,
+                    horizontal: dividerPad,
                   ),
                   child: VerticalDivider(
-                    width: 1,
+                    width: dividerWidth,
                     thickness: 0.8,
                     color: hairline,
                   ),
                 ),
                 // Right-anchored Master Trim / Preamp strip for thumb ergonomics
                 SizedBox(
-                  width: 50,
+                  width: trimWidth,
                   child: _MinimalVerticalFaderColumn(
                     key: const Key('eq_minimal_preamp_fader'),
                     plusKey: const Key('eq_preamp_plus'),
@@ -1839,11 +1891,7 @@ class _MinimalVerticalFaderColumnState
     final norm = ((_liveValue - widget.min) / (widget.max - widget.min))
         .clamp(0.0, 1.0);
 
-    return Column(
-      children: [
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.locked
+    final edit = widget.locked
               ? null
               : () => showStudioParamInputDialog(
                     context: context,
@@ -1858,7 +1906,12 @@ class _MinimalVerticalFaderColumnState
                       _liveValue = v;
                       widget.onChanged(v);
                     },
-                  ),
+                  );
+    return Column(
+      children: [
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: edit,
           child: Text(
             _dragging?_liveValue.toStringAsFixed(1):widget.topLabel,
             maxLines: 1,
@@ -1926,6 +1979,7 @@ class _MinimalVerticalFaderColumnState
                     height: trackH,
                     child: CustomPaint(
                       painter: _MinimalSplitSlotPainter(
+                        classic: ClassicLabStyle.of(context) != null,
                         norm: norm,
                         isDark: isDark,
                         isActive: isActive,
@@ -1949,7 +2003,10 @@ class _MinimalVerticalFaderColumnState
           onStep: _stepBy,
         ),
         const SizedBox(height: 5),
-        Text(
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: ClassicLabStyle.of(context) == null ? null : edit,
+          child: Text(
           widget.bottomLabel,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -1959,6 +2016,7 @@ class _MinimalVerticalFaderColumnState
             fontWeight: _dragging ? FontWeight.w600 : FontWeight.w400,
           ),
         ),
+        ),
       ],
     );
   }
@@ -1966,6 +2024,7 @@ class _MinimalVerticalFaderColumnState
 
 class _MinimalSplitSlotPainter extends CustomPainter {
   const _MinimalSplitSlotPainter({
+    required this.classic,
     required this.norm,
     required this.isDark,
     required this.isActive,
@@ -1974,6 +2033,7 @@ class _MinimalSplitSlotPainter extends CustomPainter {
     required this.locked,
   });
 
+  final bool classic;
   final double norm;
   final bool isDark;
   final bool isActive;
@@ -1986,6 +2046,22 @@ class _MinimalSplitSlotPainter extends CustomPainter {
     final cx = size.width * 0.5;
     final h = size.height;
     final midY = h * 0.5;
+    if (classic) {
+      final y = (h - 12) * (1 - norm) + 6;
+      final ink = locked ? accent.withAlpha(95) : accent;
+      final pen = Paint()..strokeWidth = 7..strokeCap = StrokeCap.round;
+      canvas.drawLine(Offset(cx, 5), Offset(cx, h - 5), pen..color = ink.withAlpha(48));
+      canvas.drawLine(Offset(cx, midY), Offset(cx, y), pen..color = ink);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: Offset(cx, y), width: isDragging ? 24 : 19, height: 13),
+          const Radius.circular(6),
+        ),
+        pen,
+      );
+      canvas.drawLine(Offset(cx - 4, y), Offset(cx + 4, y), pen..strokeWidth = 1.6..color = isDark ? Colors.black87 : Colors.white);
+      return;
+    }
     const trackW = 5.0;
     const centerGap = 10.0;
     const halfW = trackW * 0.5;
@@ -2078,6 +2154,7 @@ class _MinimalSplitSlotPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _MinimalSplitSlotPainter oldDelegate) =>
+      oldDelegate.classic != classic ||
       oldDelegate.norm != norm ||
       oldDelegate.isDark != isDark ||
       oldDelegate.isActive != isActive ||

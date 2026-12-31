@@ -18,6 +18,7 @@ import '../../../core/theme/skift_theme.dart';
 import '../../../shared/widgets/inline_svg_icons.dart';
 import '../../../shared/widgets/jigg_icon.dart';
 import '../../../shared/widgets/marquee_text.dart';
+import '../../../shared/widgets/minx_m3e_player_kit.dart';
 import '../../../shared/widgets/track_artwork.dart';
 import '../../../shared/widgets/tyfs_icons.dart';
 import 'connect_device_sheet.dart';
@@ -140,6 +141,8 @@ class MixifyControlsSection extends ConsumerWidget {
     final totalMs = playback.duration.inMilliseconds;
     final origin = _resolveOrigin(context);
 
+    final expressive = context.tokens.isMaterial3Expressive;
+    final scheme = context.tokens.minxM3eColorScheme;
     final h = availableHeight ?? MediaQuery.sizeOf(context).height;
     final isUltraCompact = landscape && (h < 340);
     final isCompactLandscape = landscape && (compact || h < 480);
@@ -147,7 +150,9 @@ class MixifyControlsSection extends ConsumerWidget {
     final hPad = horizontalPadding ?? (landscape ? 0.0 : 24.0);
     final titleFontSize = isUltraCompact
         ? 17.0
-        : (isCompactLandscape ? 19.0 : (landscape ? 22.5 : 21.5));
+        : (isCompactLandscape
+            ? 19.0
+            : (landscape ? 22.5 : (expressive ? 24.0 : 21.5)));
     final artistFontSize = isUltraCompact
         ? 13.0
         : (isCompactLandscape ? 14.2 : (landscape ? 16.0 : 16.0));
@@ -199,10 +204,13 @@ class MixifyControlsSection extends ConsumerWidget {
       final secondaryText = palette?.secondaryText ?? Colors.white;
       final heroBtn = palette?.ink ?? Colors.white;
       final activeBtn = palette?.accent ??
-          (accent.computeLuminance() < 0.30 ? Colors.white : accent);
+          (expressive
+              ? Color(scheme.darkAccent)
+              : (accent.computeLuminance() < 0.30 ? Colors.white : accent));
       final mutedBtn = palette?.mutedInk ?? Colors.white;
       final surfaceBtn = palette?.surface ?? Colors.white;
-      final onActivePill = palette?.onAccent ?? const Color(0xFF1A1D24);
+      final onActivePill = palette?.onAccent ??
+          (expressive ? Color(scheme.darkOnAccent) : const Color(0xFF1A1D24));
       final iconShadows = adaptiveThemeEnabled
           ? const <Shadow>[
               Shadow(
@@ -212,6 +220,225 @@ class MixifyControlsSection extends ConsumerWidget {
               ),
             ]
           : null;
+
+      final glass = MinxTransportColors.glass(
+        activeBtn,
+        onActivePill,
+        primaryText,
+        palette?.scrimBottom ?? atmosphere.darkBottom,
+      );
+      final selectedInk = expressive ? glass.icon(true) : onActivePill;
+      final actionInk = expressive
+          ? primaryText
+          : mutedBtn.withAlpha(adaptiveThemeEnabled ? 232 : 210);
+
+      Widget skipButton(bool previous) => Expanded(
+            flex: 2,
+            child: MinxM3eExpressiveSkipButton(
+              key: Key(previous
+                  ? 'now_playing_prev_button'
+                  : 'now_playing_next_button'),
+              semanticLabel: previous ? 'Previous track' : 'Next track',
+              icon: previous
+                  ? Icons.skip_previous_rounded
+                  : Icons.skip_next_rounded,
+              height: playTapSize,
+              forceDark: true,
+              fillColor: glass.fill(false),
+              iconColor: primaryText,
+              iconSize: isCompactLandscape ? 28 : 32,
+              borderColor: Colors.transparent,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                if (previous) {
+                  controller.skipPrevious();
+                } else {
+                  controller.skipNext();
+                }
+              },
+            ),
+          );
+
+      Widget modeButton(bool shuffle) {
+        final selected = shuffle
+            ? playback.isShuffled
+            : playback.repeatMode != PlaybackRepeatMode.off;
+        return MinxM3eTonalIconButton(
+          key: Key(shuffle
+              ? 'now_playing_shuffle_button'
+              : 'now_playing_repeat_button'),
+          size: utilityTapSize,
+          iconSize: shuffleRepeatSize,
+          forceDark: true,
+          active: selected,
+          icon: shuffle
+              ? Icons.shuffle_rounded
+              : playback.repeatMode == PlaybackRepeatMode.one
+                  ? Icons.repeat_one_rounded
+                  : Icons.repeat_rounded,
+          semanticLabel: shuffle
+              ? (selected ? 'Disable shuffle' : 'Enable shuffle')
+              : 'Cycle repeat mode, ${playback.repeatMode.name}',
+          fillColor: selected ? glass.fill(true) : Colors.transparent,
+          iconColor: selected ? selectedInk : primaryText,
+          borderColor: Colors.transparent,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            if (shuffle) {
+              controller.toggleShuffle();
+            } else {
+              controller.cycleRepeatMode();
+            }
+          },
+        );
+      }
+
+      Widget actionSurface(Widget child, {bool selected = false}) {
+        if (!expressive) return child;
+        return AnimatedContainer(
+          duration: MinxM3ePlayerMotion.morph,
+          curve: MinxM3ePlayerMotion.emphasizedDecelerate,
+          width: utilityTapSize,
+          height: utilityTapSize,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? glass.fill(true) : Colors.transparent,
+            borderRadius:
+                BorderRadius.circular(utilityTapSize * (selected ? .32 : .5)),
+          ),
+          child: child,
+        );
+      }
+
+      final actions = Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: [
+          _MixifyIconTap(
+            key: const Key('now_playing_lyrics_button'),
+            semanticLabel: lyricsModeActive ? 'Hide lyrics' : 'Show lyrics',
+            size: utilityTapSize,
+            onTap: onOpenLyrics,
+            child: actionSurface(
+                Container(
+                  width: 34 * utilityIconScale,
+                  height: 30 * utilityIconScale,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: lyricsModeActive && !expressive
+                        ? (adaptiveThemeEnabled
+                            ? activeBtn.withAlpha(236)
+                            : Colors.white.withAlpha(232))
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: Icon(
+                    lyricsModeActive
+                        ? Icons.chat_bubble_rounded
+                        : Icons.chat_bubble_outline_rounded,
+                    size: 20 * utilityIconScale,
+                    color: lyricsModeActive ? selectedInk : actionInk,
+                    shadows:
+                        lyricsModeActive || expressive ? null : iconShadows,
+                  ),
+                ),
+                selected: lyricsModeActive),
+          ),
+          if (expressive) ...[modeButton(true), modeButton(false)],
+          _MixifyIconTap(
+            key: const Key('now_playing_audio_output_button'),
+            semanticLabel: 'Audio output',
+            size: utilityTapSize,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              ConnectDeviceSheet.show(context);
+            },
+            child: actionSurface(
+                TyfsIcon(
+                  TyfsIconGlyph.cast,
+                  size: 21 * utilityIconScale,
+                  color: isExternalOutput
+                      ? (expressive ? selectedInk : activeBtn)
+                      : actionInk,
+                ),
+                selected: isExternalOutput),
+          ),
+          _MixifyIconTap(
+            key: const Key('now_playing_fx_button'),
+            semanticLabel: 'Sound Studio FX',
+            size: utilityTapSize,
+            onTap: onOpenFx,
+            child: actionSurface(
+                buildInlineOrAssetSvg(
+                  fx.activeMacro.svgAsset,
+                  size: 20 * utilityIconScale,
+                  colorFilter: ColorFilter.mode(
+                    fxActive
+                        ? (expressive ? selectedInk : activeBtn)
+                        : actionInk,
+                    BlendMode.srcIn,
+                  ),
+                ),
+                selected: fxActive),
+          ),
+          _MixifyIconTap(
+            key: const Key('now_playing_queue_button'),
+            semanticLabel: 'Up Next queue',
+            size: utilityTapSize,
+            onTap: onOpenQueue,
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.center,
+              children: [
+                Icon(
+                  Icons.format_list_bulleted_rounded,
+                  size: 22.5 * utilityIconScale,
+                  color: actionInk,
+                  shadows: expressive ? null : iconShadows,
+                ),
+                if (playback.queue.length > 1)
+                  Positioned(
+                    top: -3,
+                    right: -6,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: adaptiveThemeEnabled
+                            ? surfaceBtn.withAlpha(168)
+                            : Colors.white.withAlpha(52),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '${math.min(playback.queue.length, 99)}',
+                        style: SkiftTheme.mono(
+                          color: primaryText,
+                          size: 8.0,
+                          weight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      );
+      final utilityBar = expressive
+          ? Container(
+              key: const Key('mixify_glass_actions'),
+              decoration: BoxDecoration(
+                color: glass.fill(false),
+                borderRadius: BorderRadius.circular(32),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: SizedBox(width: utilityTapSize * 6.9, child: actions),
+              ),
+            )
+          : actions;
 
       return Padding(
         key: const Key('classic_mixify_controls'),
@@ -272,7 +499,9 @@ class MixifyControlsSection extends ConsumerWidget {
                             key: const Key('now_playing_track_title'),
                             style: context.text.headlineMedium?.copyWith(
                               fontSize: titleFontSize,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: expressive
+                                  ? FontWeight.w800
+                                  : FontWeight.w700,
                               letterSpacing: -0.45,
                               height: 1.16,
                               color: primaryText,
@@ -356,7 +585,7 @@ class MixifyControlsSection extends ConsumerWidget {
               isLive: track.isLive,
               enabled: !track.isLive && totalMs > 0,
               reduceMotion: reduceMotion,
-              trackHeight: scrubberTrackH,
+              trackHeight: expressive ? 3.8 : scrubberTrackH,
               activeColor: track.isLive
                   ? context.tokens.coral
                   : (adaptiveThemeEnabled
@@ -412,16 +641,19 @@ class MixifyControlsSection extends ConsumerWidget {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: adaptiveThemeEnabled
-                                      ? surfaceBtn.withAlpha(138)
-                                      : Colors.white.withAlpha(34),
-                                  border: adaptiveThemeEnabled
+                                  color: expressive
+                                      ? glass.quietFill
+                                      : adaptiveThemeEnabled
+                                          ? surfaceBtn.withAlpha(138)
+                                          : Colors.white.withAlpha(34),
+                                  border: adaptiveThemeEnabled && !expressive
                                       ? Border.all(
                                           color: activeBtn.withAlpha(90),
                                           width: 0.6,
                                         )
                                       : null,
-                                  borderRadius: BorderRadius.circular(5),
+                                  borderRadius: BorderRadius.circular(
+                                      expressive ? 20 : 5),
                                 ),
                                 child: Text(
                                   qualityBadge,
@@ -475,116 +707,147 @@ class MixifyControlsSection extends ConsumerWidget {
 
             SizedBox(height: labelsToTransportGap),
 
-            // 3. Apple Music Borderless Hero Transport + Subtle YT Shuffle & Repeat
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                _MixifyIconTap(
-                  key: const Key('now_playing_shuffle_button'),
-                  semanticLabel: playback.isShuffled
-                      ? 'Disable shuffle'
-                      : 'Enable shuffle',
-                  size: isUltraCompact ? 32 : 36,
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    controller.toggleShuffle();
-                  },
-                  child: Icon(
-                    Icons.shuffle_rounded,
-                    size: shuffleRepeatSize,
-                    color: playback.isShuffled
-                        ? activeBtn
-                        : mutedBtn.withAlpha(adaptiveThemeEnabled ? 220 : 186),
-                    shadows: iconShadows,
-                  ),
-                ),
-                _MixifyIconTap(
-                  key: const Key('now_playing_prev_button'),
-                  semanticLabel: 'Previous track',
-                  size: prevNextTapSize,
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    controller.skipPrevious();
-                  },
-                  child: Icon(
-                    Icons.fast_rewind_rounded,
-                    size: prevNextIconSize,
-                    color: heroBtn,
-                    shadows: iconShadows,
-                  ),
-                ),
-                _MixifyIconTap(
-                  key: const Key('now_playing_play_pause_button'),
-                  semanticLabel: playback.isPlaying ? 'Pause' : 'Play',
-                  size: playTapSize,
-                  onTap: () {
-                    HapticFeedback.mediumImpact();
-                    controller.togglePlayPause();
-                  },
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 160),
-                    transitionBuilder: (child, anim) => ScaleTransition(
-                      scale: Tween<double>(begin: 0.82, end: 1.0).animate(anim),
-                      child: FadeTransition(opacity: anim, child: child),
+            if (expressive)
+              Row(
+                key: const Key('mixify_expressive_transport'),
+                children: [
+                  skipButton(true),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 3,
+                    child: MinxM3eExpressivePlayButton(
+                      key: const Key('now_playing_play_pause_button'),
+                      isPlaying: playback.isPlaying,
+                      isBuffering: playback.isBuffering,
+                      height: playTapSize,
+                      iconSize: isCompactLandscape ? 32 : 40,
+                      fillColor: activeBtn,
+                      iconColor: onActivePill,
+                      elevationShadow: false,
+                      forceDark: true,
+                      onTap: () {
+                        HapticFeedback.mediumImpact();
+                        controller.togglePlayPause();
+                      },
                     ),
-                    child: playback.isBuffering
-                        ? SizedBox(
-                            key: const ValueKey('mixify_buffering'),
-                            width: isUltraCompact ? 24 : 30,
-                            height: isUltraCompact ? 24 : 30,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.8,
+                  ),
+                  const SizedBox(width: 8),
+                  skipButton(false),
+                ],
+              )
+            else
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  _MixifyIconTap(
+                    key: const Key('now_playing_shuffle_button'),
+                    semanticLabel: playback.isShuffled
+                        ? 'Disable shuffle'
+                        : 'Enable shuffle',
+                    size: isUltraCompact ? 32 : 36,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      controller.toggleShuffle();
+                    },
+                    child: Icon(
+                      Icons.shuffle_rounded,
+                      size: shuffleRepeatSize,
+                      color: playback.isShuffled
+                          ? activeBtn
+                          : mutedBtn
+                              .withAlpha(adaptiveThemeEnabled ? 220 : 186),
+                      shadows: iconShadows,
+                    ),
+                  ),
+                  _MixifyIconTap(
+                    key: const Key('now_playing_prev_button'),
+                    semanticLabel: 'Previous track',
+                    size: prevNextTapSize,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      controller.skipPrevious();
+                    },
+                    child: Icon(
+                      Icons.fast_rewind_rounded,
+                      size: prevNextIconSize,
+                      color: heroBtn,
+                      shadows: iconShadows,
+                    ),
+                  ),
+                  _MixifyIconTap(
+                    key: const Key('now_playing_play_pause_button'),
+                    semanticLabel: playback.isPlaying ? 'Pause' : 'Play',
+                    size: playTapSize,
+                    onTap: () {
+                      HapticFeedback.mediumImpact();
+                      controller.togglePlayPause();
+                    },
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 160),
+                      transitionBuilder: (child, anim) => ScaleTransition(
+                        scale:
+                            Tween<double>(begin: 0.82, end: 1.0).animate(anim),
+                        child: FadeTransition(opacity: anim, child: child),
+                      ),
+                      child: playback.isBuffering
+                          ? SizedBox(
+                              key: const ValueKey('mixify_buffering'),
+                              width: isUltraCompact ? 24 : 30,
+                              height: isUltraCompact ? 24 : 30,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.8,
+                                color: heroBtn,
+                              ),
+                            )
+                          : Icon(
+                              playback.isPlaying
+                                  ? Icons.pause_rounded
+                                  : Icons.play_arrow_rounded,
+                              key: ValueKey(playback.isPlaying),
+                              size: playIconSize,
                               color: heroBtn,
+                              shadows: iconShadows,
                             ),
-                          )
-                        : Icon(
-                            playback.isPlaying
-                                ? Icons.pause_rounded
-                                : Icons.play_arrow_rounded,
-                            key: ValueKey(playback.isPlaying),
-                            size: playIconSize,
-                            color: heroBtn,
-                            shadows: iconShadows,
-                          ),
+                    ),
                   ),
-                ),
-                _MixifyIconTap(
-                  key: const Key('now_playing_next_button'),
-                  semanticLabel: 'Next track',
-                  size: prevNextTapSize,
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    controller.skipNext();
-                  },
-                  child: Icon(
-                    Icons.fast_forward_rounded,
-                    size: prevNextIconSize,
-                    color: heroBtn,
-                    shadows: iconShadows,
+                  _MixifyIconTap(
+                    key: const Key('now_playing_next_button'),
+                    semanticLabel: 'Next track',
+                    size: prevNextTapSize,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      controller.skipNext();
+                    },
+                    child: Icon(
+                      Icons.fast_forward_rounded,
+                      size: prevNextIconSize,
+                      color: heroBtn,
+                      shadows: iconShadows,
+                    ),
                   ),
-                ),
-                _MixifyIconTap(
-                  key: const Key('now_playing_repeat_button'),
-                  semanticLabel: 'Cycle repeat mode',
-                  size: isUltraCompact ? 32 : 36,
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    controller.cycleRepeatMode();
-                  },
-                  child: Icon(
-                    playback.repeatMode == PlaybackRepeatMode.one
-                        ? Icons.repeat_one_rounded
-                        : Icons.repeat_rounded,
-                    size: shuffleRepeatSize,
-                    color: playback.repeatMode != PlaybackRepeatMode.off
-                        ? activeBtn
-                        : mutedBtn.withAlpha(adaptiveThemeEnabled ? 220 : 186),
-                    shadows: iconShadows,
+                  _MixifyIconTap(
+                    key: const Key('now_playing_repeat_button'),
+                    semanticLabel: 'Cycle repeat mode',
+                    size: isUltraCompact ? 32 : 36,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      controller.cycleRepeatMode();
+                    },
+                    child: Icon(
+                      playback.repeatMode == PlaybackRepeatMode.one
+                          ? Icons.repeat_one_rounded
+                          : Icons.repeat_rounded,
+                      size: shuffleRepeatSize,
+                      color: playback.repeatMode != PlaybackRepeatMode.off
+                          ? activeBtn
+                          : mutedBtn
+                              .withAlpha(adaptiveThemeEnabled ? 220 : 186),
+                      shadows: iconShadows,
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
 
             SizedBox(height: transportToVolumeGap),
 
@@ -615,7 +878,7 @@ class MixifyControlsSection extends ConsumerWidget {
                         key: const Key('mixify_volume_slider'),
                         value: volume.clamp(0.0, 1.0),
                         enabled: true,
-                        restHeight: volumeTrackH,
+                        restHeight: expressive ? 3.5 : volumeTrackH,
                         activeHeight: volumeTrackH,
                         activeColor: adaptiveThemeEnabled
                             ? activeBtn
@@ -651,120 +914,7 @@ class MixifyControlsSection extends ConsumerWidget {
 
             SizedBox(height: volumeToUtilityGap),
 
-            // 5. Apple Music Borderless Bottom Utility Bar (Lyrics · Output · FX · Queue)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _MixifyIconTap(
-                  key: const Key('now_playing_lyrics_button'),
-                  semanticLabel:
-                      lyricsModeActive ? 'Hide lyrics' : 'Show lyrics',
-                  size: utilityTapSize,
-                  onTap: onOpenLyrics,
-                  child: Container(
-                    width: 34 * utilityIconScale,
-                    height: 30 * utilityIconScale,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: lyricsModeActive
-                          ? (adaptiveThemeEnabled
-                              ? activeBtn.withAlpha(236)
-                              : Colors.white.withAlpha(232))
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    child: Icon(
-                      lyricsModeActive
-                          ? Icons.chat_bubble_rounded
-                          : Icons.chat_bubble_outline_rounded,
-                      size: 20 * utilityIconScale,
-                      color: lyricsModeActive
-                          ? onActivePill
-                          : mutedBtn
-                              .withAlpha(adaptiveThemeEnabled ? 232 : 210),
-                      shadows: lyricsModeActive ? null : iconShadows,
-                    ),
-                  ),
-                ),
-                _MixifyIconTap(
-                  key: const Key('now_playing_audio_output_button'),
-                  semanticLabel: 'Audio output',
-                  size: utilityTapSize,
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    ConnectDeviceSheet.show(context);
-                  },
-                  child: TyfsIcon(
-                    TyfsIconGlyph.cast,
-                    size: 21 * utilityIconScale,
-                    color: isExternalOutput
-                        ? activeBtn
-                        : mutedBtn.withAlpha(adaptiveThemeEnabled ? 232 : 210),
-                  ),
-                ),
-                _MixifyIconTap(
-                  key: const Key('now_playing_fx_button'),
-                  semanticLabel: 'Sound Studio FX',
-                  size: utilityTapSize,
-                  onTap: onOpenFx,
-                  child: buildInlineOrAssetSvg(
-                    fx.activeMacro.svgAsset,
-                    size: 20 * utilityIconScale,
-                    colorFilter: ColorFilter.mode(
-                      fxActive
-                          ? activeBtn
-                          : mutedBtn
-                              .withAlpha(adaptiveThemeEnabled ? 232 : 210),
-                      BlendMode.srcIn,
-                    ),
-                  ),
-                ),
-                _MixifyIconTap(
-                  key: const Key('now_playing_queue_button'),
-                  semanticLabel: 'Up Next queue',
-                  size: utilityTapSize,
-                  onTap: onOpenQueue,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    alignment: Alignment.center,
-                    children: [
-                      Icon(
-                        Icons.format_list_bulleted_rounded,
-                        size: 22.5 * utilityIconScale,
-                        color: mutedBtn
-                            .withAlpha(adaptiveThemeEnabled ? 232 : 210),
-                        shadows: iconShadows,
-                      ),
-                      if (playback.queue.length > 1)
-                        Positioned(
-                          top: -3,
-                          right: -6,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 1,
-                            ),
-                            decoration: BoxDecoration(
-                              color: adaptiveThemeEnabled
-                                  ? surfaceBtn.withAlpha(168)
-                                  : Colors.white.withAlpha(52),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              '${math.min(playback.queue.length, 99)}',
-                              style: SkiftTheme.mono(
-                                color: primaryText,
-                                size: 8.0,
-                                weight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+            utilityBar,
 
             if (showOriginPill) ...[
               SizedBox(height: utilityToOriginGap),
@@ -781,9 +931,11 @@ class MixifyControlsSection extends ConsumerWidget {
                       vertical: isCompactLandscape ? 3 : 4,
                     ),
                     decoration: BoxDecoration(
-                      color: adaptiveThemeEnabled
-                          ? surfaceBtn.withAlpha(118)
-                          : Colors.white.withAlpha(28),
+                      color: expressive
+                          ? glass.quietFill
+                          : adaptiveThemeEnabled
+                              ? surfaceBtn.withAlpha(118)
+                              : Colors.white.withAlpha(28),
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Row(

@@ -10,6 +10,8 @@ import '../../core/providers/skift_providers.dart';
 import '../../core/stats/listening_stats_service.dart';
 import '../../core/theme/skift_scroll_behavior.dart';
 import '../../core/theme/skift_theme.dart';
+import '../../shared/widgets/classic_backdrop.dart';
+import '../../shared/widgets/classic_heading.dart';
 import '../../shared/widgets/animated_playing_bars.dart';
 import '../../shared/widgets/genre_character_kit.dart';
 import '../../shared/widgets/jigg_icon.dart';
@@ -24,6 +26,7 @@ import 'listening_artist_portrait.dart';
 import 'listening_stats_sheet.dart';
 
 part 'apple_x_listening_stats.dart';
+part 'classic_listening_stats.dart';
 
 /// Resolved surface and ink tokens for [ListeningStatsSection] so it blends
 /// seamlessly across Classic, MinimalX, and Material 3 Expressive
@@ -68,27 +71,23 @@ class _StatsPalette {
         innerRadius: 15,
       );
     }
-    final canvas = isMinx
-        ? MinxPalette.canvas(context)
-        : SoundLabMinimalPalette.canvas(context);
-    final card = isMinx
-        ? MinxPalette.groupedSurface(context)
-        : (isDark ? const Color(0xFF0E1015) : tokens.surface);
-    final innerCard = isMinx
-        ? MinxPalette.elevatedFill(context)
-        : (isDark ? const Color(0xFF151820) : tokens.surfaceHigh);
+    final canvas = isMinx ? MinxPalette.canvas(context) : tokens.canvas;
+    final card = isMinx ? MinxPalette.groupedSurface(context) : tokens.surface;
+    final innerCard =
+        isMinx ? MinxPalette.elevatedFill(context) : tokens.surfaceHigh;
     final border = isMinx
         ? MinxPalette.glassBorder(context)
-        : SoundLabMinimalPalette.hairline(context);
-    final ink = isMinx
-        ? MinxPalette.label(context)
-        : SoundLabMinimalPalette.primaryText(context);
-    final muted = isMinx
-        ? MinxPalette.secondaryLabel(context)
-        : SoundLabMinimalPalette.subtleText(context);
+        : tokens.border.withAlpha(105);
+    final ink = isMinx ? MinxPalette.label(context) : tokens.ink;
+    final muted =
+        isMinx ? MinxPalette.secondaryLabel(context) : tokens.inkMuted;
     final accent = isMinx && isExpressive
         ? MinxPalette.expressivePrimary(context)
-        : tokens.accent;
+        : (isMinx
+            ? tokens.accent
+            : isDark
+                ? const Color(0xffffb588)
+                : const Color(0xff984112));
 
     return _StatsPalette._(
       isDark: isDark,
@@ -101,12 +100,13 @@ class _StatsPalette {
       ink: ink,
       muted: muted,
       accent: accent,
-      cardRadius: isMinx ? (isExpressive ? 24.0 : 18.0) : 22.0,
+      cardRadius: isMinx ? (isExpressive ? 24.0 : 18.0) : 26.0,
       innerRadius: isMinx ? (isExpressive ? 18.0 : 13.0) : 16.0,
     );
   }
 
   final bool isDark;
+  bool get isClassic => !isMinx && !isAppleX;
   final bool isAppleX;
   final bool isMinx;
   final bool isExpressive;
@@ -283,7 +283,7 @@ class _ListeningStatsSectionState extends ConsumerState<ListeningStatsSection>
   Widget build(BuildContext context) {
     final palette = _StatsPalette.of(context);
     final reduceMotion =
-        (palette.isAppleX && MediaQuery.disableAnimationsOf(context)) ||
+        (!palette.isMinx && MediaQuery.disableAnimationsOf(context)) ||
             ref.watch(
               appSettingsProvider.select((s) => s.reduceMotion),
             );
@@ -346,6 +346,7 @@ class _ListeningStatsSectionState extends ConsumerState<ListeningStatsSection>
                   _ListeningStatsTopBar(
                     palette: palette,
                     summary: summary,
+                    reduceMotion: reduceMotion,
                     range: range,
                     onBack: widget.onBack,
                   ),
@@ -757,7 +758,7 @@ class _ListeningStatsSectionState extends ConsumerState<ListeningStatsSection>
             ),
           );
         },
-      ),
+      ).withClassicArt(context),
     );
   }
 }
@@ -765,6 +766,7 @@ class _ListeningStatsSectionState extends ConsumerState<ListeningStatsSection>
 class _ListeningStatsTopBar extends StatelessWidget {
   const _ListeningStatsTopBar({
     required this.palette,
+    required this.reduceMotion,
     required this.summary,
     required this.range,
     required this.onBack,
@@ -773,6 +775,7 @@ class _ListeningStatsTopBar extends StatelessWidget {
   final _StatsPalette palette;
   final ListeningStatsSummary summary;
   final ListeningStatsRange range;
+  final bool reduceMotion;
   final VoidCallback onBack;
 
   @override
@@ -801,17 +804,19 @@ class _ListeningStatsTopBar extends StatelessWidget {
               ),
             const SizedBox(width: 11),
             Expanded(
-              child: Text(
-                'Listening Stats',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.text.titleLarge?.copyWith(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.45,
-                  color: palette.ink,
-                ),
-              ),
+              child: palette.isClassic
+                  ? const ClassicHeading('Listening Stats')
+                  : Text(
+                      'Listening Stats',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.titleLarge?.copyWith(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.45,
+                        color: palette.ink,
+                      ),
+                    ),
             ),
             if (summary.currentStreakDays > 0) ...[
               const SizedBox(width: 8),
@@ -846,6 +851,7 @@ class _ListeningStatsTopBar extends StatelessWidget {
                     RollingNumberText(
                       key: const Key('listening_stats_header_streak'),
                       text: '${summary.currentStreakDays}D',
+                      reduceMotion: palette.isClassic && reduceMotion,
                       duration: const Duration(milliseconds: 780),
                       delay: const Duration(milliseconds: 90),
                       style: TextStyle(
@@ -900,11 +906,15 @@ class _SlidingTimeframeBar extends StatelessWidget {
         : -1.0 + (2.0 * selectedIndex / (values.length - 1));
 
     return Container(
-      height: 42,
+      height: palette.isClassic ? 48 : 42,
       padding: const EdgeInsets.all(3.5),
       decoration: BoxDecoration(
-        color: SoundLabMinimalPalette.capsuleFill(context),
-        borderRadius: BorderRadius.circular(21),
+        color: palette.isClassic
+            ? (palette.card)
+            : SoundLabMinimalPalette.capsuleFill(context),
+        borderRadius: palette.isClassic
+            ? (BorderRadius.circular(24))
+            : BorderRadius.circular(21),
         border: Border.all(color: palette.border, width: 0.75),
       ),
       child: LayoutBuilder(
@@ -922,8 +932,12 @@ class _SlidingTimeframeBar extends StatelessWidget {
                   width: thumbWidth,
                   height: double.infinity,
                   decoration: BoxDecoration(
-                    color: SoundLabMinimalPalette.capsuleActiveFill(context),
-                    borderRadius: BorderRadius.circular(17.5),
+                    color: palette.isClassic
+                        ? (context.tokens.classicControl)
+                        : SoundLabMinimalPalette.capsuleActiveFill(context),
+                    borderRadius: palette.isClassic
+                        ? (BorderRadius.circular(21))
+                        : BorderRadius.circular(17.5),
                     border: Border.all(
                       color: palette.ink.withAlpha(palette.isDark ? 24 : 16),
                       width: 0.6,
@@ -946,10 +960,16 @@ class _SlidingTimeframeBar extends StatelessWidget {
                               : const Duration(milliseconds: 160),
                           style: (context.text.bodySmall ?? const TextStyle())
                               .copyWith(
-                            color: active ? palette.ink : palette.muted,
+                            color: palette.isClassic
+                                ? (active
+                                    ? context.tokens.onClassicControl
+                                    : palette.muted)
+                                : active
+                                    ? palette.ink
+                                    : palette.muted,
                             fontWeight:
                                 active ? FontWeight.w800 : FontWeight.w600,
-                            fontSize: 12,
+                            fontSize: palette.isClassic ? 13 : 12,
                           ),
                           child: Text(
                             r.fullLabel,
@@ -989,10 +1009,23 @@ class _ListeningPulseHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final classic = palette.isClassic;
     final dark = palette.isDark;
-    final ink = dark ? Colors.white : const Color(0xFF18162D);
-    final secondary = dark ? const Color(0xFFE1DFF1) : const Color(0xFF413C58);
-    final accent = dark ? const Color(0xFFD0C3FF) : const Color(0xFF554097);
+    final ink = classic
+        ? (dark ? const Color(0xfffff3e9) : const Color(0xff38160c))
+        : dark
+            ? Colors.white
+            : const Color(0xFF18162D);
+    final secondary = classic
+        ? (dark ? const Color(0xffffdac9) : const Color(0xff663321))
+        : dark
+            ? const Color(0xFFE1DFF1)
+            : const Color(0xFF413C58);
+    final accent = classic
+        ? palette.accent
+        : dark
+            ? const Color(0xFFD0C3FF)
+            : const Color(0xFF554097);
     final artist = summary.topArtist;
     final days = summary.activeDays;
     final average =
@@ -1020,17 +1053,29 @@ class _ListeningPulseHeroCard extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topRight,
               end: Alignment.bottomLeft,
-              colors: dark
-                  ? const [
-                      Color(0xFF443972),
-                      Color(0xFF17152B),
-                      Color(0xFF100F1D),
-                    ]
-                  : const [
-                      Color(0xFFC5BCFA),
-                      Color(0xFFEEEAFD),
-                      Color(0xFFF7F5FF),
-                    ],
+              colors: classic
+                  ? (dark
+                      ? const [
+                          Color(0xffac5948),
+                          Color(0xff532820),
+                          Color(0xff321e1b),
+                        ]
+                      : const [
+                          Color(0xffffa589),
+                          Color(0xffffd5bd),
+                          Color(0xffffead9),
+                        ])
+                  : dark
+                      ? const [
+                          Color(0xFF443972),
+                          Color(0xFF17152B),
+                          Color(0xFF100F1D),
+                        ]
+                      : const [
+                          Color(0xFFC5BCFA),
+                          Color(0xFFEEEAFD),
+                          Color(0xFFF7F5FF),
+                        ],
             ),
           ),
           child: Stack(
@@ -1076,11 +1121,17 @@ class _ListeningPulseHeroCard extends StatelessWidget {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
-                                  Icons.graphic_eq_rounded,
-                                  size: 20,
-                                  color: accent,
-                                ),
+                                if (classic)
+                                  _PulseMark(
+                                    range: range,
+                                    reduceMotion: reduceMotion,
+                                  )
+                                else
+                                  Icon(
+                                    Icons.graphic_eq_rounded,
+                                    size: 20,
+                                    color: accent,
+                                  ),
                                 const SizedBox(width: 6),
                                 Text('TIME LISTENED', style: label),
                               ],
@@ -1278,6 +1329,16 @@ class _InsightsBentoGrid extends StatelessWidget {
         ? '${(summary.genreBreakdown.first.share * 100).round()}% of listening'
         : personaSubtitle;
 
+    if (palette.isClassic) {
+      return _ClassicInsights(
+        summary: summary,
+        reduceMotion: reduceMotion,
+        replayRate: replayRate,
+        replaySub: replaySub,
+        topGenreLabel: topGenreLabel,
+        topGenreSub: topGenreSub,
+      );
+    }
     return Column(
       children: [
         // Top visual pair: Circadian Peak Window + 7-Day Consistency Streak
@@ -1757,17 +1818,28 @@ class _InteractiveWeeklyRhythmCard extends StatelessWidget {
                 child: SizedBox(
                   height: 92,
                   width: double.infinity,
-                  child: CustomPaint(
-                    painter: _InteractiveSparklinePainter(
-                      buckets: buckets,
-                      selectedIndex: selectedIndex,
-                      peakIndex: peakIndex,
-                      maxScore: maxScore,
-                      accent: palette.accent,
-                      gridColor: palette.border.withAlpha(
-                        palette.isDark ? 120 : 155,
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(
+                      begin: palette.isClassic && !reduceMotion ? 0 : 1,
+                      end: 1,
+                    ),
+                    duration: palette.isClassic && !reduceMotion
+                        ? const Duration(milliseconds: 780)
+                        : Duration.zero,
+                    curve: Curves.easeOutCubic,
+                    builder: (context, reveal, _) => CustomPaint(
+                      painter: _InteractiveSparklinePainter(
+                        reveal: reveal,
+                        buckets: buckets,
+                        selectedIndex: selectedIndex,
+                        peakIndex: peakIndex,
+                        maxScore: maxScore,
+                        accent: palette.accent,
+                        gridColor: palette.border.withAlpha(
+                          palette.isDark ? 120 : 155,
+                        ),
+                        surfaceColor: palette.card,
                       ),
-                      surfaceColor: palette.card,
                     ),
                   ),
                 ),
@@ -1837,6 +1909,7 @@ class _InteractiveWeeklyRhythmCard extends StatelessWidget {
 
 class _InteractiveSparklinePainter extends CustomPainter {
   const _InteractiveSparklinePainter({
+    required this.reveal,
     required this.buckets,
     required this.selectedIndex,
     required this.peakIndex,
@@ -1846,6 +1919,7 @@ class _InteractiveSparklinePainter extends CustomPainter {
     required this.surfaceColor,
   });
 
+  final double reveal;
   final List<DailyListeningBucket> buckets;
   final int? selectedIndex;
   final int peakIndex;
@@ -1880,7 +1954,7 @@ class _InteractiveSparklinePainter extends CustomPainter {
       final score = buckets[i].activityScore;
       final norm = maxScore > 0 ? (score / maxScore).clamp(0.0, 1.0) : 0.0;
       final y = maxScore > 0
-          ? baseY - (usableH * (0.08 + 0.88 * norm))
+          ? baseY - (usableH * reveal * (0.08 + 0.88 * norm))
           : baseY - usableH * 0.14;
       points.add(Offset(x, y));
     }
@@ -1951,6 +2025,7 @@ class _InteractiveSparklinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _InteractiveSparklinePainter oldDelegate) =>
+      oldDelegate.reveal != reveal ||
       oldDelegate.buckets != buckets ||
       oldDelegate.selectedIndex != selectedIndex ||
       oldDelegate.peakIndex != peakIndex ||
@@ -3118,22 +3193,25 @@ class _SectionHeading extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                overline,
-                style: SkiftTheme.mono(
-                  color: palette.muted,
-                  size: 9.0,
-                  letterSpacing: 1.0,
-                  weight: FontWeight.w700,
+              if (!palette.isClassic) ...[
+                Text(
+                  overline,
+                  style: SkiftTheme.mono(
+                    color: palette.muted,
+                    size: 9.0,
+                    letterSpacing: 1.0,
+                    weight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 2),
+                const SizedBox(height: 2),
+              ],
               Text(
                 title,
                 style: context.text.titleMedium?.copyWith(
+                  fontSize: palette.isClassic ? 23 : null,
                   color: palette.ink,
                   fontWeight: FontWeight.w800,
-                  letterSpacing: -0.3,
+                  letterSpacing: palette.isClassic ? -.8 : -.3,
                 ),
               ),
             ],
@@ -3178,7 +3256,7 @@ class _SectionHeading extends StatelessWidget {
             trailing!,
             style: SkiftTheme.mono(
               color: palette.muted,
-              size: 9.5,
+              size: palette.isClassic ? 11 : 9.5,
               weight: FontWeight.w600,
             ),
           ),

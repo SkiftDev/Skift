@@ -77,13 +77,31 @@ class MinxTrackMenuSheet extends ConsumerWidget {
           title: 'Discovery controls',
           onTap: () => DiscoverySheet.show(context, track),
         ),
+      if (!isRadio)
+        MinxGroupedRow(
+          key: const Key('minx_track_menu_play_next'),
+          icon: Icons.playlist_play_rounded,
+          iconColor: queueColor,
+          title: 'Play Next',
+          subtitle: 'Play immediately after current song',
+          showChevron: false,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            ref.read(audioControllerProvider.notifier).playNext(track);
+            Navigator.of(context).pop();
+            showTrackActionFeedback(
+              context,
+              'Playing "${context.musicTitle(track.title)}" next.',
+            );
+          },
+        ),
       MinxGroupedRow(
         key: const Key('minx_track_menu_up_next'),
         icon: expressiveIcons
             ? Icons.playlist_add_rounded
             : Icons.queue_music_rounded,
         iconColor: queueColor,
-        title: 'Add to Up Next',
+        title: 'Add to Queue',
         subtitle: 'Append to current queue',
         showChevron: false,
         onTap: () {
@@ -92,7 +110,7 @@ class MinxTrackMenuSheet extends ConsumerWidget {
           Navigator.of(context).pop();
           showTrackActionFeedback(
             context,
-            'Added "${context.musicTitle(track.title)}" to Up Next.',
+            'Added "${context.musicTitle(track.title)}" to queue.',
           );
         },
       ),

@@ -13,15 +13,17 @@ import '../../../core/models/media_track.dart';
 import '../../../core/theme/skift_scroll_behavior.dart';
 import '../../../core/theme/skift_theme.dart';
 import '../../../shared/widgets/inline_svg_icons.dart';
-import '../../../shared/widgets/jigg_icon.dart';
+import '../../../shared/widgets/skift_liquid_glass_surface.dart';
 import '../../../shared/widgets/skift_skeleton.dart';
 import '../../../shared/widgets/source_badge.dart';
 import '../../../shared/widgets/tactile_card.dart';
 import '../../../shared/widgets/track_artwork.dart';
 import '../../../shared/widgets/tyfs_icons.dart';
+import 'collection_hero.dart';
 import 'device_library_sheets.dart';
 import 'library_collection.dart';
 import 'library_artwork.dart';
+import 'library_search_bar.dart';
 
 /// UI state snapshot for the upgraded Library → Device Files tab.
 class DeviceLibraryViewState {
@@ -124,7 +126,6 @@ List<Widget> buildDeviceLibrarySlivers({
   required ValueChanged<List<MediaTrack>> onLikeTracks,
 }) {
   final isAndroid = !kIsWeb && Platform.isAndroid;
-  final allFavoriteIds = <String>{...favoriteIds, ...likedTrackIds};
 
   final albumGroups = viewState.browseMode != LocalBrowseMode.albums
       ? const <LocalAlbumGroup>[]
@@ -355,7 +356,7 @@ List<Widget> buildDeviceLibrarySlivers({
                                 label:
                                     '${folderDisplayName(viewState.selectedFolderScope!)} ×',
                                 selected: true,
-                                accentColor: tokens.isMinimal
+                                accentColor: tokens.monochromeArt
                                     ? tokens.accent
                                     : SkiftPalette.iceCyan,
                                 onTap: () {
@@ -708,46 +709,51 @@ List<Widget> buildDeviceLibrarySlivers({
           ),
         )
       else if (viewState.browseMode == LocalBrowseMode.tracks)
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 18),
-          sliver: SliverList.builder(
-            itemCount: filteredTracks.length,
-            itemBuilder: (context, idx) {
-              final track = filteredTracks[idx];
-              final meta = libState.metaFor(track);
-              final isCurrent = currentTrackId == track.id;
-              final isLiked = allFavoriteIds.contains(track.id);
-              final isSelected = viewState.selectedTrackIds.contains(track.id);
-              final loadingCover =
-                  libState.pendingCoverTrackIds.contains(track.id);
-              return CollectionTrackRow(
-                key: Key('local_track_row_${track.id}'),
-                track: track,
-                device: true,
-                current: isCurrent,
-                playing: isPlaying,
-                liked: isLiked,
-                selected: viewState.selectionMode ? isSelected : null,
-                loading: loadingCover,
-                badge: meta.badgeLabel,
-                fileSize:
-                    meta.sizeBytes > 0 ? formatByteSize(meta.sizeBytes) : null,
-                edited: meta.hasCustomMetadata,
-                divider: idx < filteredTracks.length - 1,
-                onTap: () {
-                  if (viewState.selectionMode) {
-                    toggleSelectionFor(track.id);
-                  } else {
-                    HapticFeedback.selectionClick();
-                    onPlayTrack(track, filteredTracks);
-                  }
-                },
-                onLongPress: () => toggleSelectionFor(track.id),
-                onLike: () => onToggleLike(track),
-                onMore: () => openTrackSheet(track, filteredTracks),
-              );
-            },
-          ),
+        SliverList.builder(
+          itemCount: filteredTracks.length,
+          itemBuilder: (context, idx) {
+            final track = filteredTracks[idx];
+            final meta = libState.metaFor(track);
+            final isCurrent = currentTrackId == track.id;
+            final isSelected = viewState.selectedTrackIds.contains(track.id);
+            final loadingCover =
+                libState.pendingCoverTrackIds.contains(track.id);
+            final artist = context.musicArtist(track.artist);
+            final subtitle =
+                track.album.isNotEmpty ? '$artist · ${track.album}' : artist;
+            final metaParts = <String>[
+              if (meta.badgeLabel.isNotEmpty) meta.badgeLabel,
+              if (meta.sizeBytes > 0) formatByteSize(meta.sizeBytes),
+              if (meta.hasCustomMetadata) 'Edited',
+            ];
+            return AppleXTrackRow(
+              key: Key('local_track_row_${track.id}'),
+              moreKey: Key('library_track_more_${track.id}'),
+              track: track,
+              index: idx,
+              isActive: isCurrent,
+              isPlaying: isPlaying,
+              themeAware: true,
+              deviceCover: true,
+              isLoadingCover: loadingCover,
+              showIndicatorDot: meta.hasCustomMetadata,
+              subtitleOverride: subtitle,
+              metaText: metaParts.isEmpty ? null : metaParts.join(' · '),
+              selected: viewState.selectionMode ? isSelected : null,
+              showTopDivider: idx == 0,
+              showBottomDivider: idx < filteredTracks.length - 1,
+              onTap: () {
+                if (viewState.selectionMode) {
+                  toggleSelectionFor(track.id);
+                } else {
+                  HapticFeedback.selectionClick();
+                  onPlayTrack(track, filteredTracks);
+                }
+              },
+              onLongPress: () => toggleSelectionFor(track.id),
+              onMore: () => openTrackSheet(track, filteredTracks),
+            );
+          },
         )
       else if (viewState.browseMode == LocalBrowseMode.albums)
         SliverPadding(
@@ -991,7 +997,7 @@ class _DeviceVaultEmptyCard extends StatelessWidget {
   }
 }
 
-class _DeviceSearchField extends StatefulWidget {
+class _DeviceSearchField extends StatelessWidget {
   const _DeviceSearchField({
     required this.controller,
     required this.hintText,
@@ -1003,119 +1009,15 @@ class _DeviceSearchField extends StatefulWidget {
   final VoidCallback onChanged;
 
   @override
-  State<_DeviceSearchField> createState() => _DeviceSearchFieldState();
-}
-
-class _DeviceSearchFieldState extends State<_DeviceSearchField> {
-  final FocusNode _focusNode = FocusNode();
-
-  @override
-  void initState() {
-    super.initState();
-    _focusNode.addListener(_onFocusChanged);
-  }
-
-  void _onFocusChanged() {
-    if (mounted) setState(() {});
-  }
-
-  @override
-  void dispose() {
-    _focusNode
-      ..removeListener(_onFocusChanged)
-      ..dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    final focused = _focusNode.hasFocus;
-    final hasText = widget.controller.text.isNotEmpty;
-
-    return AnimatedContainer(
-      key: const Key('local_search_bar_container'),
-      duration: const Duration(milliseconds: 150),
-      height: 42,
-      decoration: BoxDecoration(
-        color: tokens.ink.withAlpha(15),
-        borderRadius: BorderRadius.circular(11),
-        border: Border.all(
-          color: focused ? libraryAccent(context) : Colors.transparent,
-          width: focused ? 1.3 : 1.0,
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          SizedBox(
-            width: 36,
-            height: 38,
-            child: Center(
-              child: TyfsIcon(
-                TyfsIconGlyph.search,
-                key: const Key('local_search_bar_icon'),
-                size: 15,
-                color: focused ? tokens.accent : tokens.inkMuted,
-              ),
-            ),
-          ),
-          Expanded(
-            child: TextField(
-              key: const Key('local_filter_search_field'),
-              controller: widget.controller,
-              focusNode: _focusNode,
-              textAlignVertical: TextAlignVertical.center,
-              onChanged: (_) => widget.onChanged(),
-              style: context.text.bodyMedium?.copyWith(
-                color: tokens.ink,
-                fontSize: 13.5,
-              ),
-              cursorColor: tokens.accent,
-              decoration: InputDecoration(
-                hintText: widget.hintText,
-                hintStyle: context.text.bodyMedium?.copyWith(
-                  color: tokens.inkMuted,
-                  fontSize: 13.5,
-                ),
-                isCollapsed: true,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                filled: false,
-                contentPadding: const EdgeInsets.symmetric(vertical: 10),
-              ),
-            ),
-          ),
-          if (hasText)
-            JiggTapRegion(
-              child: GestureDetector(
-                key: const Key('local_search_clear_button'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  widget.controller.clear();
-                  widget.onChanged();
-                },
-                child: SizedBox(
-                  width: 36,
-                  height: 42,
-                  child: Center(
-                    child: JiggAnimatedChild(
-                      motion: JiggMotion.elasticPop,
-                      child: Icon(
-                        Icons.close_rounded,
-                        size: 17,
-                        color: tokens.inkMuted,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            )
-          else
-            const SizedBox(width: 10),
-        ],
-      ),
+    return LibrarySearchBar(
+      controller: controller,
+      hintText: hintText,
+      onChanged: (_) => onChanged(),
+      containerKey: const Key('local_search_bar_container'),
+      iconKey: const Key('local_search_bar_icon'),
+      inputKey: const Key('local_filter_search_field'),
+      clearKey: const Key('local_search_clear_button'),
     );
   }
 }
@@ -1144,11 +1046,17 @@ class _LocalBrowseModeBar extends StatelessWidget {
     final tokens = context.tokens;
     final isLight = Theme.of(context).brightness == Brightness.light;
     final tint = libraryAccent(context);
+    final tabRadius = BorderRadius.circular(11);
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: tokens.ink.withAlpha(16),
+        color: isLight ? Colors.black.withAlpha(12) : Colors.white.withAlpha(12),
         borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color:
+              isLight ? Colors.black.withAlpha(14) : Colors.white.withAlpha(20),
+          width: 0.65,
+        ),
       ),
       child: Row(
         children: [
@@ -1161,50 +1069,78 @@ class _LocalBrowseModeBar extends StatelessWidget {
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 160),
                   curve: Curves.easeOutCubic,
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 8,
-                    horizontal: 4,
-                  ),
                   decoration: BoxDecoration(
-                    color: activeMode == mode
-                        ? (isLight ? Colors.white : tokens.surfaceHigh)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(9),
+                    borderRadius: tabRadius,
+                    boxShadow: activeMode == mode
+                        ? [
+                            BoxShadow(
+                              color: Colors.black.withAlpha(isLight ? 18 : 64),
+                              blurRadius: 12,
+                              spreadRadius: -2,
+                              offset: const Offset(0, 4),
+                            ),
+                          ]
+                        : null,
                   ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      KeyedSubtree(
-                        key: Key('local_mode_icon_${mode.name}'),
-                        child: buildInlineOrAssetSvg(
-                          _svgAssetFor(mode),
-                          size: 18,
-                          colorFilter: ColorFilter.mode(
-                            activeMode == mode ? tint : tokens.inkMuted,
-                            BlendMode.srcIn,
+                  child: ClipRRect(
+                    borderRadius: tabRadius,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        if (activeMode == mode)
+                          Positioned.fill(
+                            child: SkiftLiquidGlassBackdrop(
+                              isDark: !isLight,
+                              borderRadius: tabRadius,
+                              accentTint: tint,
+                              variant: SkiftLiquidGlassVariant.control,
+                            ),
                           ),
-                          iconFamily: tokens.iconFamily,
-                          lightSurface: activeMode == mode
-                              ? tint.computeLuminance() < 0.22
-                              : isLight,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Flexible(
-                        child: Text(
-                          mode.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.text.bodySmall?.copyWith(
-                            color: activeMode == mode ? tint : tokens.inkMuted,
-                            fontWeight: activeMode == mode
-                                ? FontWeight.w800
-                                : FontWeight.w700,
-                            fontSize: 12,
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 8,
+                            horizontal: 4,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              KeyedSubtree(
+                                key: Key('local_mode_icon_${mode.name}'),
+                                child: buildInlineOrAssetSvg(
+                                  _svgAssetFor(mode),
+                                  size: 18,
+                                  colorFilter: ColorFilter.mode(
+                                    activeMode == mode ? tint : tokens.inkMuted,
+                                    BlendMode.srcIn,
+                                  ),
+                                  iconFamily: tokens.iconFamily,
+                                  lightSurface: activeMode == mode
+                                      ? tint.computeLuminance() < 0.22
+                                      : isLight,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Flexible(
+                                child: Text(
+                                  mode.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: context.text.bodySmall?.copyWith(
+                                    color: activeMode == mode
+                                        ? tint
+                                        : tokens.inkMuted,
+                                    fontWeight: activeMode == mode
+                                        ? FontWeight.w800
+                                        : FontWeight.w700,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -1740,7 +1676,7 @@ class _DeviceFolderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final folderTint = tokens.isMinimal ? tokens.accent : SkiftPalette.iceCyan;
+    final folderTint = tokens.monochromeArt ? tokens.accent : SkiftPalette.iceCyan;
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,

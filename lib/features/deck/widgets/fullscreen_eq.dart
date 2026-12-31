@@ -422,7 +422,7 @@ class _FullscreenEqState extends ConsumerState<FullscreenEq> {
                                   ? 'Locked by BoomBox Bass+'
                                   : fx.masterBypass
                                       ? 'Enable DSP'
-                                      : '${_tone ? 'Tone' : 'EQ'} ${active ? 'on' : 'off'}',
+                                      : '${_tone ? 'Tone' : 'EQ bands'} ${active ? 'on' : 'off'}',
                               onPressed: fx.boomBoxBassPlus
                                   ? null
                                   : () {

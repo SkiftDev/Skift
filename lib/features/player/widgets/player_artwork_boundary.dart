@@ -11,19 +11,29 @@ import 'package:flutter/widgets.dart';
 /// Only use for bounded artwork that doesn't sample the scene behind it.
 /// Nested layers remain attached so late cover decodes invalidate the image.
 class PlayerArtworkBoundary extends SingleChildRenderObjectWidget {
-  const PlayerArtworkBoundary({required super.child, super.key});
+  const PlayerArtworkBoundary({
+    required super.child,
+    this.maxPixelRatio = double.infinity,
+    super.key,
+  }) : assert(maxPixelRatio > 0);
+
+  /// Limit only the offscreen texture, without changing image provider keys
+  /// or layout in the subtree. Useful for already-blurred artwork.
+  final double maxPixelRatio;
+
+  double _ratio(BuildContext context) =>
+      MediaQuery.devicePixelRatioOf(context).clamp(0.0, maxPixelRatio);
 
   @override
   RenderRepaintBoundary createRenderObject(BuildContext context) =>
-      _ArtworkBoundary(MediaQuery.devicePixelRatioOf(context));
+      _ArtworkBoundary(_ratio(context));
 
   @override
   void updateRenderObject(
     BuildContext context,
     RenderRepaintBoundary renderObject,
   ) {
-    (renderObject as _ArtworkBoundary).pixelRatio =
-        MediaQuery.devicePixelRatioOf(context);
+    (renderObject as _ArtworkBoundary).pixelRatio = _ratio(context);
   }
 }
 

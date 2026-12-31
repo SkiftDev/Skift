@@ -7,6 +7,7 @@ import '../../../core/theme/skift_theme.dart';
 import '../../../shared/widgets/apple_x_settings.dart';
 import '../../../shared/widgets/jigg_icon.dart';
 import '../../../shared/widgets/minx_m3e_kit.dart';
+import 'classic_settings_cards.dart';
 
 /// Shared shortcuts for all settings styles.
 class SettingsShortcuts extends ConsumerWidget {
@@ -130,6 +131,16 @@ class _ShortcutState extends ConsumerState<_Shortcut> {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
+    if (tokens.isClassic) {
+      return ClassicShortcut(
+        index: widget.cycles ? 1 : widget.label == 'Local' ? 2 : 0,
+        label: widget.label,
+        value: widget.value,
+        hint: widget.hint,
+        stacked: widget.stacked,
+        onTap: _activate,
+      );
+    }
     final minx = tokens.isMinxM3e;
     final apple = tokens.isAppleX;
     final surface = apple

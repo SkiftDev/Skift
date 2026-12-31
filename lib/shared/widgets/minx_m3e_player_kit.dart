@@ -71,6 +71,46 @@ enum MinxM3eConnectedPos {
   last,
 }
 
+/// Transport modes share the play button's accent and the skip buttons' tint.
+class MinxTransportColors {
+  const MinxTransportColors(this.accent, this.onAccent)
+      : _foreground = null, _surface = null;
+
+  // Mixify draws directly over the continuously blurred artwork. Its controls
+  // need just one transparent layer, without a second blur or a dark bevel.
+  const MinxTransportColors.glass(this.accent, this.onAccent,
+      Color foreground, Color surface)
+      : _foreground = foreground, _surface = surface;
+
+  final Color? _foreground;
+  final Color? _surface;
+  Color get quietFill => (_foreground ?? accent).withValues(alpha: .08);
+
+  final Color accent;
+  final Color onAccent;
+
+  Color fill(bool selected) {
+    final ink = _foreground;
+    if (ink == null) return selected ? accent : accent.withAlpha(38);
+    return selected ? accent.withValues(alpha: .4) : ink.withValues(alpha: .16);
+  }
+
+  Color icon(bool selected) {
+    final ink = _foreground;
+    if (ink == null) return selected ? onAccent : accent;
+    if (!selected) return ink;
+    final background = Color.alphaBlend(fill(true), _surface!);
+    final luminance = background.computeLuminance() + .05;
+    double contrast(Color color) {
+      final value = color.computeLuminance() + .05;
+      return math.max(value, luminance) / math.min(value, luminance);
+    }
+    return contrast(ink) >= contrast(onAccent) ? ink : onAccent;
+  }
+
+  Color get outline => _foreground == null ? accent.withAlpha(66) : Colors.transparent;
+}
+
 /// Material 3 Expressive color & tonal surface resolver for full-screen music
 /// players and their sub-sheets when `AppUiStyle.minxM3e` is active.
 class MinxM3ePlayerPalette {
@@ -633,7 +673,7 @@ class _MinxM3eExpressiveSkipButtonState
             valueListenable: _pressed,
             builder: (context, isPressed, _) {
               final radius = BorderRadius.circular(
-                isPressed ? h * 0.28 : h * 0.50,
+                isPressed ? h * 0.28 : h * (MinxPalette.isExpressive(context) ? 0.36 : 0.50),
               );
               return AnimatedScale(
                 duration: MinxM3ePlayerMotion.press,

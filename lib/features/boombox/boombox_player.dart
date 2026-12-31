@@ -394,16 +394,34 @@ class _PlayerState extends ConsumerState<_Player>
           ),
         );
 
-    final header = Row(
+    final header = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Row(
       children: [
         if (_page == 0)
-          glassHeaderAction(
-            tooltip: 'Exit BoomBox Mode',
-            onPressed: () => Navigator.of(context).pop(),
-            icon: Icons.keyboard_arrow_down_rounded,
-            iconSize: 26,
+          const Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(left: 10),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    'BoomBox Mode',
+                    style: TextStyle(
+                      color: _cream,
+                      fontFamily: 'Urbanist',
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -.5,
+                      shadows: kSkiftLiquidGlassTextShadows,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           )
-        else
+        else ...[
           glassHeaderAction(
             key: const Key('boombox_back_play'),
             tooltip: 'Back to player',
@@ -414,28 +432,29 @@ class _PlayerState extends ConsumerState<_Player>
             icon: Icons.arrow_back_rounded,
             iconSize: 22,
           ),
-        Expanded(
-          child: Center(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                switch (_page) {
-                  1 => 'Tapes',
-                  2 => 'Garage',
-                  _ => 'BoomBox Mode',
-                },
-                style: const TextStyle(
-                  color: _cream,
-                  fontFamily: 'Urbanist',
-                  fontSize: 19,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -.5,
-                  shadows: kSkiftLiquidGlassTextShadows,
+          Expanded(
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  switch (_page) {
+                    1 => 'Tapes',
+                    2 => 'Garage',
+                    _ => '',
+                  },
+                  style: const TextStyle(
+                    color: _cream,
+                    fontFamily: 'Urbanist',
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -.5,
+                    shadows: kSkiftLiquidGlassTextShadows,
+                  ),
                 ),
               ),
             ),
           ),
-        ),
+        ],
         if (_page == 0 && powered)
           glassHeaderAction(
             tooltip: 'Find music',
@@ -460,6 +479,7 @@ class _PlayerState extends ConsumerState<_Player>
             iconSize: 21,
           ),
       ],
+      ),
     );
     final actions = <DeckAction>[
       (

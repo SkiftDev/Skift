@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'dart:async';
 import 'dart:ui' show ImageFilter, lerpDouble;
 
@@ -32,6 +33,7 @@ import '../boombox/boombox_mode.dart';
 import '../deck/deck_screen.dart';
 import '../deck/widgets/sound_lab_minimal_widgets.dart';
 import '../explore/explore_screen.dart';
+import '../explore/widgets/library_motion.dart';
 import '../player/now_playing_sheet.dart';
 import '../player/widgets/connect_device_sheet.dart';
 import '../player/widgets/mini_player_cover_anchor.dart';
@@ -62,11 +64,13 @@ class MobileShell extends ConsumerStatefulWidget {
 
 class _MobileShellState extends ConsumerState<MobileShell>
     with TickerProviderStateMixin {
-  static const _screens = <Widget>[
-    PulseScreen(),
-    ExploreScreen(),
-    TunerScreen(),
-    DeckScreen(),
+  final _dockKey = GlobalKey();
+  final _dockHeight = ValueNotifier<double>(0);
+  late final _screens = <Widget>[
+    const PulseScreen(),
+    const ExploreScreen(),
+    const TunerScreen(),
+    DeckScreen(dockHeight: _dockHeight),
   ];
 
   static const String _kMiniDockedPrefKey = 'skift_mini_player_docked_in_nav_v1';
@@ -75,6 +79,7 @@ class _MobileShellState extends ConsumerState<MobileShell>
   final Set<int> _mountedTabs = <int>{0};
   final _searchFocus = FocusNode();
   final _libraryTint = ValueNotifier<Color?>(null);
+  final _libraryDock = SnapshotController();
   int _beforeSearch = 0;
 
   void _updateLibraryTint(Color? color) {
@@ -116,6 +121,7 @@ class _MobileShellState extends ConsumerState<MobileShell>
   @override
   void initState() {
     super.initState();
+    _measureDock();
     ref.listenManual(activeTabProvider, (previous, next) {
       if (next == appleXSearchTabIndex) _beforeSearch = previous ?? 0;
       if (previous == appleXSearchTabIndex) _searchFocus.unfocus();
@@ -181,6 +187,8 @@ class _MobileShellState extends ConsumerState<MobileShell>
     unawaited(AppWindowFocus.setLibraryMotionActive(false));
     _searchFocus.dispose();
     _libraryTint.dispose();
+    _libraryDock.dispose();
+    _dockHeight.dispose();
     _dockController.dispose();
     _dockSquashController.dispose();
     super.dispose();
@@ -672,7 +680,12 @@ class _MobileShellState extends ConsumerState<MobileShell>
                   return TickerMode(
                     enabled: active,
                     child: RepaintBoundary(
-                      child: screen,
+                      child: i == 1
+                          ? LibraryDockScope(
+                              controller: active ? _libraryDock : null,
+                              child: screen,
+                            )
+                          : screen,
                     ),
                   );
                 }),
@@ -710,7 +723,8 @@ class _MobileShellState extends ConsumerState<MobileShell>
                 right: 0,
                 bottom: 0,
                 child: RepaintBoundary(
-                  child: AnimatedBuilder(
+                  child: _freezeLibraryDock(
+                    AnimatedBuilder(
                     animation: Listenable.merge(
                       <Listenable>[
                         _dockController,
@@ -1175,6 +1189,7 @@ class _MobileShellState extends ConsumerState<MobileShell>
                         ],
                       );
                     },
+                    ),
                   ),
                 ),
               ),
@@ -1190,6 +1205,33 @@ class _MobileShellState extends ConsumerState<MobileShell>
       ),
     );
   }
+
+  // The dock includes the bottom inset. Measure it after layout so changes
+  // to navigation style, playback and orientation use the real occupied area.
+  void _measureDock() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final size = _dockKey.currentContext?.size;
+      if (size != null) _dockHeight.value = size.height;
+    });
+  }
+
+  Widget _freezeLibraryDock(Widget child) =>
+      NotificationListener<SizeChangedLayoutNotification>(
+        onNotification: (event) {
+          _measureDock();
+          return false;
+        },
+        child: SizeChangedLayoutNotifier(
+          key: _dockKey,
+          child: SnapshotWidget(
+            controller: _libraryDock,
+            mode: SnapshotMode.permissive,
+            autoresize: true,
+            child: child,
+          ),
+        ),
+      );
 }
 
 Color _resolvePlainClassicDockColor({
@@ -1288,9 +1330,11 @@ class YtMusicGlassMiniPlayer extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final filled = tokens.isClassic && !floatingEmeraldAccent;
+    final controlInk = filled ? tokens.navigationInk : tokens.ink;
     final progressColor = isLive
         ? tokens.coral
-        : (floatingEmeraldAccent ? _kFloatingPillEmerald : tokens.accent);
+        : (floatingEmeraldAccent ? _kFloatingPillEmerald : tokens.isClassicMinimal ? tokens.pureControl : tokens.accent);
 
     final innerContent = Column(
       mainAxisSize: MainAxisSize.min,
@@ -1383,13 +1427,17 @@ class YtMusicGlassMiniPlayer extends StatelessWidget {
                           TyfsIconGlyph.cast,
                           size: 25,
                           color: isExternalDeviceActive
-                              ? (tokens.isMinimal
-                                  ? tokens.resolvedMinimalAudioOutputColor(
+                              ? (tokens.isClassic
+                                  ? MinimalFeatureColor.emeraldGreen.resolve(
                                       Theme.of(context).brightness,
                                     )
-                                  : (floatingEmeraldAccent
-                                      ? _kFloatingPillEmerald
-                                      : tokens.accent))
+                                  : tokens.isMinimal
+                                      ? tokens.resolvedMinimalAudioOutputColor(
+                                          Theme.of(context).brightness,
+                                        )
+                                      : (floatingEmeraldAccent
+                                          ? _kFloatingPillEmerald
+                                          : tokens.accent))
                               : tokens.inkMuted,
                         ),
                       ),
@@ -1398,7 +1446,7 @@ class YtMusicGlassMiniPlayer extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 2),
-              // Clean frameless Play / Pause control
+              // Keep the full hit target around the compact play button.
               Semantics(
                 button: true,
                 label: isPlaying ? 'Pause' : 'Play',
@@ -1407,7 +1455,13 @@ class YtMusicGlassMiniPlayer extends StatelessWidget {
                     key: const Key('mini_player_play_pause'),
                     behavior: HitTestBehavior.opaque,
                     onTap: onPlayPause,
-                    child: SizedBox(
+                    child: Container(
+                      decoration: filled
+                          ? BoxDecoration(
+                              color: tokens.navigationFill,
+                              shape: BoxShape.circle,
+                            )
+                          : null,
                       width: 40,
                       height: 40,
                       child: Center(
@@ -1417,7 +1471,7 @@ class YtMusicGlassMiniPlayer extends StatelessWidget {
                                 height: 17,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: tokens.ink,
+                                  color: controlInk,
                                 ),
                               )
                             : TyfsIcon(
@@ -1425,7 +1479,7 @@ class YtMusicGlassMiniPlayer extends StatelessWidget {
                                     ? TyfsIconGlyph.pause
                                     : TyfsIconGlyph.play,
                                 size: 22,
-                                color: tokens.ink,
+                                color: controlInk,
                               ),
                       ),
                     ),
@@ -1458,7 +1512,7 @@ class YtMusicGlassMiniPlayer extends StatelessWidget {
     );
 
     final miniAccent =
-        floatingEmeraldAccent ? _kFloatingPillEmerald : tokens.accent;
+        floatingEmeraldAccent ? _kFloatingPillEmerald : tokens.isClassicMinimal ? tokens.pureControl : tokens.accent;
     final miniBorderRadius =
         floating ? BorderRadius.circular(22) : BorderRadius.zero;
     final accentTint = floating
@@ -1530,7 +1584,7 @@ class YtMusicGlassMiniPlayer extends StatelessWidget {
         onDockDragStart: onDockDragStart,
         onDockDragUpdate: onDockDragUpdate,
         onDockDragEnd: onDockDragEnd,
-        child: bar,
+        child: MiniPlayerSurface(child: bar),
       ),
     );
 
@@ -1596,6 +1650,7 @@ class _MiniPlayerInteractiveContainerState
     final canDockDrag = widget.onDockDragUpdate != null;
     return GestureDetector(
       key: const Key('mini_player_bar'),
+      dragStartBehavior: DragStartBehavior.down,
       onTapDown: widget.onExpand == null ? null : (_) => _setPressed(true),
       onTapUp: widget.onExpand == null ? null : (_) => _setPressed(false),
       onTapCancel: widget.onExpand == null ? null : () => _setPressed(false),
@@ -1618,8 +1673,8 @@ class _MiniPlayerInteractiveContainerState
               if (!_isDockDragging && _verticalDragAccum > 6.0) {
                 _isDockDragging = true;
                 widget.onDockDragStart?.call();
-              }
-              if (_isDockDragging) {
+                widget.onDockDragUpdate?.call(_verticalDragAccum);
+              } else if (_isDockDragging) {
                 widget.onDockDragUpdate?.call(dy);
               }
             }
@@ -1901,12 +1956,12 @@ class _FloatingPillBottomBarState extends State<_FloatingPillBottomBar>
         ? _kFloatingPillEmerald
         : (useMaterial3Icons
             ? MinxPalette.monoPillBg(context)
-            : tokens.accent);
+            : tokens.navigationFill);
     final activePillInk = useEmerald
         ? _kFloatingPillActiveInk
         : (useMaterial3Icons
             ? MinxPalette.monoPillFg(context)
-            : tokens.onAccent);
+            : tokens.navigationInk);
     final hasAccentTint = pillSurface.accentTintStrength > 0;
     final darkBodyBase = hasAccentTint
         ? Color.lerp(
@@ -1998,7 +2053,7 @@ class _FloatingPillBottomBarState extends State<_FloatingPillBottomBar>
         ? const Color(0xE8FFFFFF)
         : (useMaterial3Icons
             ? colorScheme.onSurfaceVariant
-            : (isDark ? Colors.white.withAlpha(224) : tokens.inkMuted));
+            : (isDark ? Colors.white.withAlpha(224) : tokens.isClassicMinimal ? tokens.ink : tokens.inkMuted));
 
     final animDuration =
         reduceMotion ? Duration.zero : MinxMotion.medium;
@@ -2452,7 +2507,7 @@ class _FullWidthBottomBar extends StatelessWidget {
             : tokens.inkMuted);
     final activeLabelColor = useMaterial3Icons
         ? (useLiquidGlass && isDark ? Colors.white : colorScheme.onSurface)
-        : tokens.accent;
+        : tokens.isClassicMinimal ? tokens.ink : tokens.accent;
     final inactiveLabelColor = useMaterial3Icons
         ? (useLiquidGlass && isDark
             ? Colors.white.withAlpha(186)
@@ -2472,7 +2527,10 @@ class _FullWidthBottomBar extends StatelessWidget {
 
     final activeExpressiveTab =
         useMaterial3Icons && tokens.isMaterial3Expressive;
-    final activeGlideColor = useLiquidGlass
+    final classic = tokens.isClassic;
+    final activeGlideColor = classic
+        ? tokens.navigationFill
+        : useLiquidGlass
         ? (isDark ? Colors.white.withAlpha(26) : Colors.black.withAlpha(14))
         : (activeExpressiveTab
             ? _expressiveNavAccent(currentIndex, isDark)
@@ -2511,7 +2569,9 @@ class _FullWidthBottomBar extends StatelessWidget {
                     useMaterial3Icons && tokens.isMaterial3Expressive;
                 final tabAccent = _expressiveNavAccent(idx, isDark);
                 final tabActiveIconColor =
-                    expressiveTab ? tabAccent : activeIconColor;
+                    classic
+                        ? tokens.navigationInk
+                        : expressiveTab ? tabAccent : activeIconColor;
                 final tabActiveLabelColor = expressiveTab
                     ? (useLiquidGlass && isDark
                         ? Colors.white
@@ -3033,12 +3093,12 @@ class _DockedCenterMiniNavBarState extends State<_DockedCenterMiniNavBar> {
         ? _kFloatingPillEmerald
         : (widget.useMaterial3Icons
             ? MinxPalette.monoPillBg(context)
-            : tokens.accent);
+            : tokens.navigationFill);
     final activeInk = useEmerald
         ? _kFloatingPillActiveInk
         : (widget.useMaterial3Icons
             ? MinxPalette.monoPillFg(context)
-            : tokens.onAccent);
+            : tokens.navigationInk);
     final plainSurfaceBg = useEmerald
         ? const Color(0xF6131715)
         : (widget.useMaterial3Icons
@@ -3065,7 +3125,7 @@ class _DockedCenterMiniNavBarState extends State<_DockedCenterMiniNavBar> {
         ? const Color(0xE8FFFFFF)
         : (widget.useMaterial3Icons
             ? colorScheme.onSurfaceVariant
-            : (darkDock ? Colors.white.withAlpha(224) : tokens.inkMuted));
+            : (darkDock ? Colors.white.withAlpha(224) : tokens.isClassicMinimal ? tokens.ink : tokens.inkMuted));
 
     final rightTabIdx = widget.currentIndex > 0 ? widget.currentIndex : 1;
     final sideSlide = (1.0 - curvedEnterT) * 26.0;
@@ -3512,6 +3572,7 @@ class _DockedCenterMiniPlayerState extends State<_DockedCenterMiniPlayer> {
 
     return GestureDetector(
       key: const Key('docked_center_mini_player'),
+      dragStartBehavior: DragStartBehavior.down,
       onTapDown: widget.onExpand == null
           ? null
           : (_) => setState(() => _pressed = true),
@@ -3537,8 +3598,8 @@ class _DockedCenterMiniPlayerState extends State<_DockedCenterMiniPlayer> {
         if (!_isUndocking && _dragAccum < -6.0) {
           _isUndocking = true;
           widget.onUndockDragStart();
-        }
-        if (_isUndocking) {
+          widget.onUndockDragUpdate(_dragAccum);
+        } else if (_isUndocking) {
           widget.onUndockDragUpdate(dy);
         }
       },
@@ -3576,7 +3637,7 @@ class _DockedCenterMiniPlayerState extends State<_DockedCenterMiniPlayer> {
         scale: _pressed ? 0.968 : 1.0,
         duration: Duration(milliseconds: _pressed ? 80 : 170),
         curve: _pressed ? Curves.easeOut : Curves.easeOutBack,
-        child: pillBody,
+        child: MiniPlayerSurface(child: pillBody),
       ),
     );
   }

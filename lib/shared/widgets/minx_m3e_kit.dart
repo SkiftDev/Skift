@@ -137,7 +137,7 @@ class MinxPalette {
   static Color label(BuildContext context) {
     if (isExpressive(context)) {
       return isDark(context)
-          ? const Color(0xFFECE8F4)
+          ? const Color(0xFFE7E6EC)
           : const Color(0xFF1E1B26);
     }
     return isDark(context) ? const Color(0xFFFFFFFF) : const Color(0xFF262421);
@@ -147,7 +147,7 @@ class MinxPalette {
   static Color secondaryLabel(BuildContext context) {
     if (isExpressive(context)) {
       return isDark(context)
-          ? const Color(0xFFA29BB0)
+          ? const Color(0xFFBFBDC7)
           : const Color(0xFF645E72);
     }
     return isDark(context) ? const Color(0xFF98989F) : const Color(0xFF6C6C70);
@@ -621,10 +621,10 @@ class MinxSectionHeader extends StatelessWidget {
                           color: fg,
                         )
                       : TextStyle(
-                          fontSize: expressive ? 20.5 : 20,
+                          fontSize: expressive ? 21 : 20,
                           fontWeight:
-                              expressive ? FontWeight.w700 : FontWeight.w700,
-                          letterSpacing: expressive ? -0.35 : -0.45,
+                              expressive ? FontWeight.w800 : FontWeight.w700,
+                          letterSpacing: expressive ? -0.55 : -0.45,
                           color: fg,
                         ),
                 ),
@@ -732,7 +732,7 @@ class MinxGroupedCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final expressive = MinxPalette.isExpressive(context);
     final effectiveRadius =
-        expressive ? (borderRadius + 8).clamp(16.0, 26.0) : borderRadius;
+        expressive ? (borderRadius + 4).clamp(16.0, 28.0) : borderRadius;
     final sep = MinxPalette.separator(context);
     final bg = color ?? MinxPalette.groupedSurface(context);
 
@@ -1052,11 +1052,11 @@ class MinxGlassPill extends StatelessWidget {
         ? MinxPalette.monoPillFg(context)
         : MinxPalette.label(context);
     final radius = BorderRadius.circular(
-      expressive ? (selected ? 999 : 14) : 999,
+      expressive ? (selected ? 16 : 24) : 999,
     );
 
     return AnimatedContainer(
-      duration: expressive ? MinxMotion.medium : MinxMotion.fast,
+      duration: expressive ? const Duration(milliseconds: 250) : MinxMotion.fast,
       curve: expressive ? MinxMotion.emphasizedDecelerate : MinxMotion.standard,
       decoration: BoxDecoration(
         color: bg,
@@ -1359,6 +1359,7 @@ class MinxMediaRow extends StatelessWidget {
     this.isActive = false,
     this.isPlaying = false,
     this.onMore,
+    this.onLongPress,
     this.trailing,
     this.showBadge = true,
     this.hideGenericStreamBadge = false,
@@ -1371,6 +1372,7 @@ class MinxMediaRow extends StatelessWidget {
   final bool isActive;
   final bool isPlaying;
   final VoidCallback? onMore;
+  final VoidCallback? onLongPress;
   final Widget? trailing;
   final bool showBadge;
   final bool hideGenericStreamBadge;
@@ -1381,7 +1383,7 @@ class MinxMediaRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final expressive = MinxPalette.isExpressive(context);
-    final thumbRadius = expressive ? 12.0 : MinxPalette.radiusThumb;
+    final thumbRadius = expressive ? 10.0 : MinxPalette.radiusThumb;
     final fg = MinxPalette.label(context);
     final muted = MinxPalette.secondaryLabel(context);
     final badgeSpec = minxTrackBadgeSpec(track, context);
@@ -1397,6 +1399,7 @@ class MinxMediaRow extends StatelessWidget {
       borderRadius: expressive ? BorderRadius.circular(18) : BorderRadius.zero,
       clipBehavior: expressive ? Clip.antiAlias : Clip.none,
       child: InkWell(
+        onLongPress: onLongPress,
         borderRadius:
             expressive ? BorderRadius.circular(18) : BorderRadius.zero,
         onTap: () {
@@ -1554,7 +1557,7 @@ class MinxMediaCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final expressive = MinxPalette.isExpressive(context);
-    final coverRadius = expressive ? 20.0 : MinxPalette.radiusCover;
+    final coverRadius = expressive ? 16.0 : MinxPalette.radiusCover;
     final fg = MinxPalette.label(context);
     final muted = MinxPalette.secondaryLabel(context);
 

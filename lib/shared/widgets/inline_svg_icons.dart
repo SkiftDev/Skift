@@ -80,6 +80,14 @@ const String kSettingsColorSchemeIconAsset =
     'assets/icons/settings_color_scheme.svg';
 const String kSettingsAppFontIconAsset =
     'assets/icons/settings_app_font.svg';
+const String kSettingsFontSizeIconAsset =
+    'assets/icons/settings_font_size.svg';
+const String kSettingsUiStyleIconAsset =
+    'assets/icons/settings_ui_style.svg';
+const String kSettingsSearchGenreCardsIconAsset =
+    'assets/icons/settings_search_genre_cards.svg';
+const String kSettingsLibraryMoodsIconAsset =
+    'assets/icons/settings_library_moods.svg';
 const String kSettingsUiIconsIconAsset =
     'assets/icons/settings_ui_icons.svg';
 const String kSettingsAudioQualityIconAsset =
@@ -815,6 +823,30 @@ const Map<String, String> kInlineSvgIcons = <String, String>{
   <path d="M5.4 14H12.3"/>
   <path d="M15.6 11.4C15.6 10.1 16.6 9.3 18 9.3C19.3 9.3 20.2 10.2 20.2 11.7V17.5"/>
   <path d="M20.2 13.7C19.6 13.1 18.7 12.8 17.8 12.8C16.3 12.8 15.3 13.8 15.3 15.2C15.3 16.6 16.2 17.5 17.6 17.5C18.7 17.5 19.6 16.9 20.2 16"/>
+</svg>''',
+  kSettingsFontSizeIconAsset: '''
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Font Size">
+  <path d="M3.5 6.5h10M8.5 6.5v11"/>
+  <path d="M14 11.5h6.5M17.25 11.5v6"/>
+</svg>''',
+  kSettingsUiStyleIconAsset: '''
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="UI Style">
+  <path d="m12 4.2 8 4.3-8 4.3-8-4.3 8-4.3Z"/>
+  <path d="m4 12.6 8 4.3 8-4.3"/>
+  <path d="m4 16.3 8 4.3 8-4.3"/>
+</svg>''',
+  kSettingsSearchGenreCardsIconAsset: '''
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Search Genre Cards">
+  <circle cx="10.5" cy="10.5" r="6"/>
+  <path d="m15.2 15.2 4.8 4.8"/>
+  <path d="M7.8 9.2h5.4M7.8 11.8h3.4"/>
+</svg>''',
+  kSettingsLibraryMoodsIconAsset: '''
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Moods & Genres in Library">
+  <rect x="3.5" y="4" width="7.2" height="10" rx="1.8"/>
+  <rect x="13.3" y="4" width="7.2" height="6" rx="1.8"/>
+  <rect x="3.5" y="16.4" width="7.2" height="3.6" rx="1.5"/>
+  <rect x="13.3" y="12.4" width="7.2" height="7.6" rx="1.8"/>
 </svg>''',
   kSettingsUiIconsIconAsset: '''
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="UI Icons">

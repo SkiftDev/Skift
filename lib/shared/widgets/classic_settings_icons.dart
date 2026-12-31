@@ -126,6 +126,12 @@ class ClassicSettingsIcons {
       '$_head<rect x="3.5" y="4.5" width="17" height="15" rx="2.4"/><circle cx="9" cy="9.5" r="1.4"/><path d="m4.5 17 4.8-4.6 3.5 3.4 2.8-2.6 4 3.8"/>$_tail';
   static const String typographyAa =
       '$_head<path d="M4.2 17.5 8.2 6.8l4 10.7M5.5 14.2h5.4"/><path d="M15.4 13.6c.4-.9 1.3-1.4 2.4-1.4 1.5 0 2.4.8 2.4 2.3v3"/><path d="M20.2 15.2c-.8-.3-1.7-.4-2.5-.4-1.4 0-2.4.6-2.4 1.5 0 .9.8 1.4 2 1.4 1.3 0 2.3-.7 2.9-1.6"/>$_tail';
+  static const String textSize =
+      '$_head<path d="M3.5 6.5h10M8.5 6.5v11"/><path d="M14 11.5h6.5M17.25 11.5v6"/>$_tail';
+  static const String searchCards =
+      '$_head<circle cx="10.5" cy="10.5" r="6"/><path d="m15.2 15.2 4.8 4.8"/><path d="M7.8 9.2h5.4M7.8 11.8h3.4"/>$_tail';
+  static const String mosaicCards =
+      '$_head<rect x="3.5" y="4" width="7.2" height="10" rx="1.8"/><rect x="13.3" y="4" width="7.2" height="6" rx="1.8"/><rect x="3.5" y="16.4" width="7.2" height="3.6" rx="1.5"/><rect x="13.3" y="12.4" width="7.2" height="7.6" rx="1.8"/>$_tail';
   static const String eye =
       '$_head<path d="M2.8 12s3.5-6 9.2-6 9.2 6 9.2 6-3.5 6-9.2 6-9.2-6-9.2-6Z"/><circle cx="12" cy="12" r="2.6"/>$_tail';
   static const String eyeOff =
@@ -268,6 +274,9 @@ class ClassicSettingsIcons {
     if (lowerTitle == 'personalization') return fadersVertical;
     if (lowerTitle == 'screen size') return phone;
     if (lowerTitle.contains('ui style')) return layers;
+    if (lowerTitle.contains('font size')) return textSize;
+    if (lowerTitle.contains('search genre')) return searchCards;
+    if (lowerTitle.contains('moods & genres')) return mosaicCards;
     if (lowerTitle.contains('player, gestures') ||
         lowerTitle.contains('gestures & lyrics')) {
       return slidersHorizontal;
@@ -381,6 +390,14 @@ class ClassicSettingsIcons {
         return palette;
       case kSettingsAppFontIconAsset:
         return typographyAa;
+      case kSettingsFontSizeIconAsset:
+        return textSize;
+      case kSettingsUiStyleIconAsset:
+        return layers;
+      case kSettingsSearchGenreCardsIconAsset:
+        return searchCards;
+      case kSettingsLibraryMoodsIconAsset:
+        return mosaicCards;
       case kSettingsUiIconsIconAsset:
         return magicWand;
       case kSettingsAudioQualityIconAsset:

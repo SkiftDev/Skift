@@ -14,6 +14,7 @@ import '../../core/models/ytm_region_filter.dart';
 import '../../core/providers/skift_providers.dart';
 import '../discovery/discovery_sheet.dart';
 import '../../core/theme/skift_scroll_behavior.dart';
+import '../../shared/widgets/classic_heading.dart';
 import '../../core/theme/skift_theme.dart';
 import '../../shared/widgets/animated_playing_bars.dart';
 import '../../shared/widgets/genre_character_kit.dart';
@@ -30,6 +31,7 @@ import '../profile/profile_menu_sheet.dart';
 import '../search/ytm_search_screen.dart';
 import '../splash/skift_splash_screen.dart';
 import 'widgets/home_card_burst.dart';
+import '../../shared/widgets/classic_backdrop.dart';
 import 'widgets/orca_shuffle.dart';
 import 'widgets/home_refresh_indicator.dart';
 import 'widgets/apple_x_home_view.dart';
@@ -1808,6 +1810,24 @@ class _PulseScreenState extends ConsumerState<PulseScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          ClassicMasthead(
+                            key: ValueKey(_cardLoad),
+                            reduceMotion: ref.watch(
+                              appSettingsProvider.select((s) => s.reduceMotion),
+                            ),
+                            cleanMode: ref.watch(
+                              appSettingsProvider
+                                  .select((s) => s.classicCleanMode),
+                            ),
+                            onShuffle: () {
+                              if (ref.read(appSettingsProvider).hapticsEnabled) {
+                                HapticFeedback.selectionClick();
+                              }
+                              final queue = [...allTracks]..shuffle();
+                              ref.read(audioControllerProvider.notifier)
+                                  .playTrack(queue.first, queue: queue);
+                            },
+                          ),
                           // Swipeable 3-page 3x3 Speed Dial Grid
                           LayoutBuilder(
                             builder: (context, constraints) {
@@ -1906,12 +1926,14 @@ class _PulseScreenState extends ConsumerState<PulseScreen> {
                                           margin: const EdgeInsets.symmetric(
                                             horizontal: 4,
                                           ),
-                                          width: active ? 18 : 7,
+                                          width: active ? 30 : 8,
                                           height: 7,
                                           decoration: BoxDecoration(
                                             color: active
-                                                ? tokens.pureControl
-                                                : tokens.inkMuted.withAlpha(95),
+                                                ? (tokens.isMinimal
+                                                    ? tokens.pureControl
+                                                    : const Color(0xffab91ff))
+                                                : tokens.inkMuted.withAlpha(115),
                                             borderRadius:
                                                 BorderRadius.circular(999),
                                           ),
@@ -2170,7 +2192,7 @@ class _PulseScreenState extends ConsumerState<PulseScreen> {
           ),
         ),
       ],
-    );
+    ).withClassicArt(context);
   }
 }
 
@@ -2940,7 +2962,7 @@ class _MoreMixSpeedDialTile extends StatelessWidget {
             Align(
               alignment: const Alignment(-0.46, -0.46),
               child: _GlowDot(
-                color: tokens.isMinimal
+                color: tokens.monochromeArt
                     ? tokens.ink
                     : SkiftPalette.neonMagenta,
               ),
@@ -2948,7 +2970,7 @@ class _MoreMixSpeedDialTile extends StatelessWidget {
             Align(
               alignment: Alignment.center,
               child: _GlowDot(
-                color: tokens.isMinimal
+                color: tokens.monochromeArt
                     ? tokens.inkMuted
                     : SkiftPalette.electricViolet,
               ),
@@ -2956,7 +2978,7 @@ class _MoreMixSpeedDialTile extends StatelessWidget {
             Align(
               alignment: const Alignment(0.46, 0.46),
               child: _GlowDot(
-                color: tokens.isMinimal
+                color: tokens.monochromeArt
                     ? tokens.ink.withAlpha(190)
                     : tokens.sunnyYellow,
               ),
@@ -4059,6 +4081,35 @@ class _TrackActionSheet extends ConsumerWidget {
                 Navigator.of(context).pop();
               },
             ),
+            if (!track.isLive)
+              ListTile(
+                key: const Key('pulse_track_menu_play_next'),
+                leading: const Icon(Icons.playlist_play_rounded),
+                title: const Text('Play next'),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  ref.read(audioControllerProvider.notifier).playNext(track);
+                  Navigator.of(context).pop();
+                  showTrackActionFeedback(
+                    context,
+                    'Playing "${context.musicTitle(track.title)}" next.',
+                  );
+                },
+              ),
+            if (!track.isLive)
+              _SheetActionTile(
+                icon: TyfsIconGlyph.queue,
+                label: 'Add to queue',
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  ref.read(audioControllerProvider.notifier).addToQueue(track);
+                  Navigator.of(context).pop();
+                  showTrackActionFeedback(
+                    context,
+                    'Added "${context.musicTitle(track.title)}" to queue.',
+                  );
+                },
+              ),
             _SheetActionTile(
               icon: isFav ? TyfsIconGlyph.heartFilled : TyfsIconGlyph.heart,
               iconColor: isFav ? SkiftPalette.coralRed : tokens.ink,
@@ -4118,7 +4169,7 @@ class _TrackActionSheet extends ConsumerWidget {
             ),
           ],
         ),
-      ),
+      ).withClassicArt(context),
     );
   }
 }
@@ -4139,17 +4190,18 @@ class _SheetActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
+    final highlight = tokens.useClassicPeach && icon == TyfsIconGlyph.play;
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: Container(
         width: 38,
         height: 38,
         decoration: BoxDecoration(
-          color: tokens.surfaceHigh,
+          color: highlight ? tokens.classicControl : tokens.surfaceHigh,
           shape: BoxShape.circle,
         ),
         child: Center(
-          child: TyfsIcon(icon, size: 17, color: iconColor ?? tokens.ink),
+          child: TyfsIcon(icon, size: 17, color: highlight ? tokens.onClassicControl : (iconColor ?? tokens.ink)),
         ),
       ),
       title: Text(label, style: context.text.titleSmall),

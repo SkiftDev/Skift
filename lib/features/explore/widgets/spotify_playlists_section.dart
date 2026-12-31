@@ -238,7 +238,7 @@ class SpotifySyncBannerCard extends ConsumerWidget {
         syncState.isWebSessionConnected;
     final isAuthBusy = auth.isLoading &&
         auth.activeProviderLoading == AuthProviderType.spotify;
-    final accent = tokens.isMinimal ? tokens.accent : _kSpotifyGreen;
+    final accent = tokens.monochromeArt ? tokens.accent : _kSpotifyGreen;
 
     return Container(
       key: const Key('library_spotify_sync_card'),
@@ -248,7 +248,7 @@ class SpotifySyncBannerCard extends ConsumerWidget {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: isSpotifySignedIn
-              ? accent.withAlpha(tokens.isMinimal ? 95 : 115)
+              ? accent.withAlpha(tokens.monochromeArt ? 95 : 115)
               : tokens.border,
         ),
       ),
@@ -324,7 +324,7 @@ class SpotifySyncBannerCard extends ConsumerWidget {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: tokens.isMinimal
+                      color: tokens.monochromeArt
                           ? tokens.pureControl
                           : _kSpotifyGreen,
                       borderRadius: BorderRadius.circular(10),
@@ -335,7 +335,7 @@ class SpotifySyncBannerCard extends ConsumerWidget {
                             height: 14,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: tokens.isMinimal
+                              color: tokens.monochromeArt
                                   ? tokens.onPureControl
                                   : const Color(0xFF09090B),
                             ),
@@ -343,7 +343,7 @@ class SpotifySyncBannerCard extends ConsumerWidget {
                         : Text(
                             'Connect',
                             style: context.text.labelMedium?.copyWith(
-                              color: tokens.isMinimal
+                              color: tokens.monochromeArt
                                   ? tokens.onPureControl
                                   : const Color(0xFF09090B),
                               fontWeight: FontWeight.w800,
@@ -780,7 +780,7 @@ class _SpotifyLinkImportDialogState
                           onTap: _submitting ? null : _submit,
                           child: Container(
                             decoration: BoxDecoration(
-                              color: tokens.isMinimal
+                              color: tokens.monochromeArt
                                   ? tokens.pureControl
                                   : _kSpotifyGreen,
                               borderRadius: BorderRadius.circular(9),
@@ -792,7 +792,7 @@ class _SpotifyLinkImportDialogState
                                       height: 15,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: tokens.isMinimal
+                                        color: tokens.monochromeArt
                                             ? tokens.onPureControl
                                             : const Color(0xFF09090B),
                                       ),
@@ -800,7 +800,7 @@ class _SpotifyLinkImportDialogState
                                   : Text(
                                       'Import playlist',
                                       style: context.text.titleSmall?.copyWith(
-                                        color: tokens.isMinimal
+                                        color: tokens.monochromeArt
                                             ? tokens.onPureControl
                                             : const Color(0xFF09090B),
                                         fontWeight: FontWeight.w800,
@@ -908,8 +908,8 @@ class _MultiProviderPlaylistImportDialogState
             ? detected.first.source
             : (_isTracklistMode ? PlaylistImportSource.tracklist : null));
     final accent = activeSource != null
-        ? _sourceAccentColor(activeSource, tokens.isMinimal, tokens.accent)
-        : (tokens.isMinimal ? tokens.pureControl : const Color(0xFF22D3EE));
+        ? _sourceAccentColor(activeSource, tokens.monochromeArt, tokens.accent)
+        : (tokens.monochromeArt ? tokens.pureControl : const Color(0xFF22D3EE));
 
     final hintText = _selectedSource != null
         ? _selectedSource!.hintUrl
@@ -1033,7 +1033,7 @@ class _MultiProviderPlaylistImportDialogState
                               selected: _selectedSource == provider,
                               accent: _sourceAccentColor(
                                 provider,
-                                tokens.isMinimal,
+                                tokens.monochromeArt,
                                 tokens.accent,
                               ),
                               leading: _PlaylistSourceGlyph(
@@ -1176,7 +1176,7 @@ class _MultiProviderPlaylistImportDialogState
                           onTap: _submitting ? null : _submit,
                           child: Container(
                             decoration: BoxDecoration(
-                              color: tokens.isMinimal
+                              color: tokens.monochromeArt
                                   ? tokens.pureControl
                                   : accent,
                               borderRadius: BorderRadius.circular(9),
@@ -1188,7 +1188,7 @@ class _MultiProviderPlaylistImportDialogState
                                       height: 15,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: tokens.isMinimal
+                                        color: tokens.monochromeArt
                                             ? tokens.onPureControl
                                             : const Color(0xFF09090B),
                                       ),
@@ -1198,7 +1198,7 @@ class _MultiProviderPlaylistImportDialogState
                                           ? 'Import from ${activeSource.label}'
                                           : 'Import playlist',
                                       style: context.text.titleSmall?.copyWith(
-                                        color: tokens.isMinimal
+                                        color: tokens.monochromeArt
                                             ? tokens.onPureControl
                                             : const Color(0xFF09090B),
                                         fontWeight: FontWeight.w800,
@@ -1726,7 +1726,7 @@ class SpotifyPlaylistTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final accent =
-        _sourceAccentColor(playlist.source, tokens.isMinimal, tokens.accent);
+        _sourceAccentColor(playlist.source, tokens.monochromeArt, tokens.accent);
 
     return GestureDetector(
       key: Key('spotify_playlist_tile_${playlist.id}'),

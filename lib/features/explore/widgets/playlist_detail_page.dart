@@ -1,3 +1,4 @@
+import '../../../shared/widgets/classic_heading.dart';
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -158,8 +159,9 @@ Future<String?> showPlaylistNameDialog(
       final tokens = ctx.tokens;
       return AlertDialog(
         backgroundColor: tokens.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: Text(
+        shape: tokens.isClassic ? null : RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: tokens.isClassic ? ClassicHeading(title, size: 23)
+            : Text(
           title,
           style: ctx.text.titleMedium?.copyWith(
             color: tokens.ink,
@@ -199,7 +201,13 @@ Future<String?> showPlaylistNameDialog(
           ),
           FilledButton(
             key: const Key('playlist_name_dialog_confirm'),
-            style: collectionActionStyle(
+            style: tokens.isClassic && !tokens.isMinimal
+                ? FilledButton.styleFrom(
+                    backgroundColor: SkiftPalette.sunsetPeach,
+                    foregroundColor: SkiftPalette.sunsetPeachDeep,
+                    minimumSize: const Size(80, 42),
+                  )
+                : collectionActionStyle(
               minHeight: 42,
               fontSize: 14,
               padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 18),

@@ -711,6 +711,16 @@ class _SettingsSoundsMotionPage extends ConsumerWidget {
                 detail: 'Limit animated icons and transitions.',
               ),
             ),
+            mark(
+              'feature_disable_splash_animation',
+              AudioToggle(
+                'Disable splash animation',
+                settings.disableSplashAnimation,
+                settingsCtrl.setDisableSplashAnimation,
+                switchKey: const Key('settings_disable_splash_animation_toggle'),
+                detail: 'Skip the startup intro animation and open straight into the app.',
+              ),
+            ),
           ],
         ),
       ],

@@ -1,3 +1,5 @@
+import '../../shared/widgets/classic_heading.dart';
+import '../../shared/widgets/classic_backdrop.dart';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -386,7 +388,7 @@ class _AccountSettingsPageState extends ConsumerState<AccountSettingsPage> {
               ],
             ),
           ),
-        ),
+        ).withClassicArt(context),
       );
     }
 
@@ -433,7 +435,8 @@ class _AccountSettingsPageState extends ConsumerState<AccountSettingsPage> {
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Text(
+                      child: context.tokens.isClassic ? const ClassicHeading('Account Settings', size: 24)
+                          : Text(
                         'Account Settings',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -1165,7 +1168,7 @@ class _AccountSettingsPageState extends ConsumerState<AccountSettingsPage> {
             ),
           ],
         ),
-      ),
+      ).withClassicArt(context),
     );
   }
 }

@@ -910,6 +910,10 @@ class SkiftAudioController extends StateNotifier<PlaybackState> {
     return false;
   }
 
+  /// Whether [trackId] was automatically appended by YouTube Music / radio
+  /// autoplay rather than explicitly queued by the user or a playlist.
+  bool isAutoQueuedTrack(String trackId) => _autoAddedIds.contains(trackId);
+
   /// Radio can already have filled the queue from an earlier seed.
   /// Prefer that committed order over the current song's recommendations.
   MediaTrack? get upcomingRecommendation {
@@ -2244,12 +2248,13 @@ class SkiftAudioController extends StateNotifier<PlaybackState> {
     } catch (_) {}
   }
 
-  /// Appends [track] to the Up Next queue without interrupting playback.
+  /// Appends [track] to the user's queue (ahead of any auto-added radio tail)
+  /// without interrupting playback.
   void addToQueue(MediaTrack track) {
     if (isOfflineMode && !track.isLocal) {
       return;
     }
-    _autoAddedIds.remove(track.id);
+    final wasAutoQueued = _autoAddedIds.remove(track.id);
     if (state.queue.isEmpty) {
       state = state.copyWith(
         queue: [track],
@@ -2264,11 +2269,11 @@ class SkiftAudioController extends StateNotifier<PlaybackState> {
     if (current != null && track.id == current.id) return;
 
     final updated = List<MediaTrack>.from(state.queue);
-    var nextIndex = state.queueIndex;
+    var nextIndex = state.queueIndex.clamp(0, updated.length - 1);
     final existingIdx = updated.indexWhere((t) => t.id == track.id);
     if (existingIdx >= 0) {
-      if (existingIdx > nextIndex) {
-        // Already queued upcoming in Up Next.
+      if (existingIdx > nextIndex && !wasAutoQueued) {
+        // Already queued upcoming in the user's manual queue.
         return;
       }
       updated.removeAt(existingIdx);
@@ -2276,7 +2281,14 @@ class SkiftAudioController extends StateNotifier<PlaybackState> {
         nextIndex = (nextIndex - 1).clamp(0, updated.length - 1);
       }
     }
-    updated.add(track);
+    var insertAt = updated.length;
+    for (var i = nextIndex + 1; i < updated.length; i++) {
+      if (_autoAddedIds.contains(updated[i].id)) {
+        insertAt = i;
+        break;
+      }
+    }
+    updated.insert(insertAt, track);
     if (!state.isShuffled) {
       _originalQueue = List<MediaTrack>.unmodifiable(updated);
     }
@@ -2349,10 +2361,10 @@ class SkiftAudioController extends StateNotifier<PlaybackState> {
 
     for (final track in allowed) {
       if (currentId != null && track.id == currentId) continue;
-      _autoAddedIds.remove(track.id);
+      final wasAutoQueued = _autoAddedIds.remove(track.id);
       final existingIdx = updated.indexWhere((t) => t.id == track.id);
       if (existingIdx >= 0) {
-        if (updated.isNotEmpty && existingIdx > nextIndex) {
+        if (updated.isNotEmpty && existingIdx > nextIndex && !wasAutoQueued) {
           continue;
         }
         updated.removeAt(existingIdx);
@@ -2360,7 +2372,14 @@ class SkiftAudioController extends StateNotifier<PlaybackState> {
           nextIndex = (nextIndex - 1).clamp(0, updated.length - 1);
         }
       }
-      updated.add(track);
+      var insertAt = updated.length;
+      for (var i = nextIndex + 1; i < updated.length; i++) {
+        if (_autoAddedIds.contains(updated[i].id)) {
+          insertAt = i;
+          break;
+        }
+      }
+      updated.insert(insertAt, track);
       added++;
     }
 
@@ -4730,8 +4749,9 @@ class SkiftAudioController extends StateNotifier<PlaybackState> {
       // Match active speed & pitch on incoming player before decoding begins
       final isLive = track.isLive;
       final bypassAll = isLive || fx.masterBypass || _bitPerfectEnabled;
-      final targetSpeed = bypassAll ? 1.0 : fx.speed.clamp(0.25, 2.50);
-      final targetPitch = bypassAll ? 1.0 : fx.pitch.clamp(0.5, 2.0);
+      final fxBypassed = bypassAll || !fx.soundLabFxEnabled;
+      final targetSpeed = fxBypassed ? 1.0 : fx.speed.clamp(0.25, 2.50);
+      final targetPitch = fxBypassed ? 1.0 : fx.pitch.clamp(0.5, 2.0);
       try {
         await _applyPlayerRate(incomingPlayer, targetSpeed, targetPitch);
       } catch (_) {}
@@ -6560,8 +6580,9 @@ class SkiftAudioController extends StateNotifier<PlaybackState> {
     final isLive = state.currentTrack?.isLive == true;
     final bitPerfect = _bitPerfectEnabled;
     final bypassAll = isLive || fx.masterBypass || bitPerfect;
-    final effectiveSpeed = bypassAll ? 1.0 : fx.speed;
-    final effectivePitch = bypassAll ? 1.0 : fx.pitch;
+    final fxBypassed = bypassAll || !fx.soundLabFxEnabled;
+    final effectiveSpeed = fxBypassed ? 1.0 : fx.speed;
+    final effectivePitch = fxBypassed ? 1.0 : fx.pitch;
     final dspBoost = _computeEffectiveVolumes().dspBoost;
     unawaited(
       _soundLabDsp.updateParams(

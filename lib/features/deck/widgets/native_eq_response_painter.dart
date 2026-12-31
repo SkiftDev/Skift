@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/audio/sound_lab_telemetry.dart';
 import '../../../core/models/audio_fx_state.dart';
 import '../../../core/providers/skift_providers.dart';
+import 'classic_lab_style.dart';
 
 /// Shared inverse transforms keep hit testing and the native sample grid aligned.
 abstract final class EqPlot {
@@ -59,23 +60,123 @@ class _GraphState extends ConsumerState<NativeEqGraph> {
       ref.listen(audioFxProvider, (_, value) => handles.value = value);
     }
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return RepaintBoundary(
+    final studio = ClassicLabStyle.of(context);
+    final lab = SoundLabSession.of(context);
+    final inspect = studio != null && !widget.nodes;
+    final graph = RepaintBoundary(
       child: CustomPaint(
         painter: NativeEqResponsePainter(
-          curve: SoundLabSession.of(context).curve,
+          curve: lab.curve,
           cache: cache,
-          spectrum: widget.nodes ? null : SoundLabSession.of(context).spectrum,
+          spectrum: widget.nodes ? null : lab.spectrum,
           accent: widget.accent,
           muted: isDark
               ? Theme.of(context).colorScheme.onSurface.withAlpha(160)
               : const Color(0xFF5F5B54).withAlpha(195),
           handles: widget.nodes ? handles : null,
           selected: widget.selected,
+          classic: inspect,
         ),
         size: Size.infinite,
       ),
     );
+    if (!inspect) return graph;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final rect = EqPlot.bounds(constraints.biggest);
+        if (rect.isEmpty) return graph;
+        void inspectAt(Offset pos) {
+          final x = pos.dx.clamp(rect.left, rect.right);
+          setState(() => _cursor = (x - rect.left) / rect.width);
+        }
+
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onHorizontalDragStart: (d) => inspectAt(d.localPosition),
+          onHorizontalDragUpdate: (d) => inspectAt(d.localPosition),
+          onHorizontalDragCancel: () => setState(() => _cursor = null),
+          onHorizontalDragEnd: (_) => setState(() => _cursor = null),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: studio.still ? 1 : 0, end: 1),
+                duration: studio.still
+                    ? Duration.zero
+                    : const Duration(milliseconds: 590),
+                curve: Curves.easeOutCubic,
+                builder: (_, t, child) => t == 1
+                    ? child!
+                    : ShaderMask(
+                        blendMode: BlendMode.dstIn,
+                        shaderCallback: (bounds) => LinearGradient(
+                          colors: const [Colors.white, Colors.transparent],
+                          stops: [t, math.min(1.0, t + .08)],
+                        ).createShader(bounds),
+                        child: child,
+                      ),
+                child: graph,
+              ),
+              if (_cursor case final double u) ...[
+                Positioned(
+                  left: rect.left + rect.width * u,
+                  top: rect.top,
+                  bottom: 22,
+                  width: 2,
+                  child: ColoredBox(color: widget.accent),
+                ),
+                Align(
+                  alignment: Alignment.topCenter,
+                  child: ValueListenableBuilder<Float64List?>(
+                    valueListenable: lab.curve,
+                    builder: (_, samples, __) {
+                      final index = (u * (EqPlot.count - 1)).round();
+                      final hz =
+                          EqPlot.frequency(rect, rect.left + u * rect.width);
+                      final label = ['${hz.round()} Hz'];
+                      if (samples != null &&
+                          samples.length >= 2 * EqPlot.count) {
+                        final left = samples[index],
+                            right = samples[index + EqPlot.count];
+                        if (left.isFinite && right.isFinite) {
+                          label.add(
+                            (left - right).abs() < .01
+                                ? '${left.toStringAsFixed(1)} dB'
+                                : 'L ${left.toStringAsFixed(1)} · R ${right.toStringAsFixed(1)} dB',
+                          );
+                        }
+                      }
+                      return Container(
+                        key: const Key('lab_curve_probe'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: widget.accent,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Text(
+                          label.join(' · '),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: isDark ? Colors.black : Colors.white,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
   }
+
+  double? _cursor;
 }
 
 class EqPlotCache {
@@ -114,7 +215,8 @@ class EqPlotCache {
           text: text,
           style: TextStyle(
             color: color,
-            fontSize: 9,
+            fontFamily: 'Urbanist',
+            fontSize: 10,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -176,7 +278,9 @@ class NativeEqResponsePainter extends CustomPainter {
     this.handles,
     this.selected,
     this.spectrum,
+    this.classic = false,
   }) : super(repaint: Listenable.merge([curve, handles, spectrum]));
+  final bool classic;
   final ValueNotifier<Float64List?>? spectrum;
   final ValueNotifier<Float64List?> curve;
   final ValueNotifier<AudioFxState>? handles;
@@ -226,6 +330,21 @@ class NativeEqResponsePainter extends CustomPainter {
       }
       canvas.save();
       canvas.clipRect(rect);
+      if (classic && !split) {
+        final area = Path.from(l)
+          ..lineTo(rect.right, rect.bottom)
+          ..lineTo(rect.left, rect.bottom)
+          ..close();
+        canvas.drawPath(
+          area,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [accent.withAlpha(145), accent.withAlpha(5)],
+            ).createShader(rect),
+        );
+      }
       canvas.drawPath(
         l,
         cache.line..color = split ? const Color(0xff38b6ff) : accent,
@@ -280,6 +399,7 @@ class NativeEqResponsePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(NativeEqResponsePainter other) =>
+      classic != other.classic ||
       curve != other.curve ||
       handles != other.handles ||
       accent != other.accent ||
@@ -290,32 +410,49 @@ class NativeEqResponsePainter extends CustomPainter {
 class LabLimiterMeter extends StatelessWidget {
   const LabLimiterMeter({required this.accent, super.key});
   final Color accent;
+  // The native overload flag means that the limiter crossed its threshold.
+  // Only overFullScale measures an overshoot before the final PCM guard.
+  static String status(LabMeter meter, bool overFullScale) {
+    if (overFullScale) return 'PEAK RISK';
+    if (meter.overload || meter.reduction >= 0.05) return 'LIMITING';
+    return 'CLEAR';
+  }
+
   @override
-  Widget build(BuildContext context) => RepaintBoundary(
-        key: const Key('lab_gr_boundary'),
+  Widget build(BuildContext context) {
+    final lab = SoundLabSession.of(context);
+    return RepaintBoundary(
+      key: const Key('lab_gr_boundary'),
+      child: Tooltip(
+        message: 'GR shows gain reduction. Limiting is normal. Peak risk means '
+            'the signal exceeded 0 dBFS before final output protection.',
         child: SizedBox(
           height: 26,
           width: double.infinity,
           child: CustomPaint(
             painter: _MeterPainter(
-              SoundLabSession.of(context).meter,
+              lab,
               accent,
               Theme.of(context).colorScheme.onSurface,
             ),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 class _MeterPainter extends CustomPainter {
-  _MeterPainter(this.value, this.accent, this.ink) : super(repaint: value);
-  final ValueNotifier<LabMeter> value;
+  _MeterPainter(this.lab, this.accent, this.ink)
+      : super(repaint: Listenable.merge([lab.meter, lab.overFullScale]));
+  final SoundLabTelemetry lab;
   final Color accent, ink;
   final brush = Paint();
   @override
   void paint(Canvas canvas, Size size) {
-    final hit = value.value;
-    final color = hit.overload ? const Color(0xffff686c) : accent;
+    final hit = lab.meter.value;
+    final risk = lab.overFullScale.value;
+    final color = risk ? const Color(0xffff686c) : accent;
     final width = math.max(0.0, size.width - 148);
     void bar(double n, Color c) => canvas.drawRRect(
           RRect.fromRectAndRadius(
@@ -330,10 +467,11 @@ class _MeterPainter extends CustomPainter {
       textDirection: TextDirection.ltr,
       text: TextSpan(
         text:
-            'GR  ${hit.reduction.toStringAsFixed(1)} dB   ${hit.overload ? 'OVERLOAD' : 'CLEAR'}',
+            'GR  ${hit.reduction.toStringAsFixed(1)} dB   ${LabLimiterMeter.status(hit, risk)}',
         style: TextStyle(
+          fontFamily: 'Urbanist',
           fontSize: 10,
-          color: hit.overload ? color : ink,
+          color: risk ? color : ink,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -344,5 +482,5 @@ class _MeterPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_MeterPainter old) =>
-      value != old.value || accent != old.accent || ink != old.ink;
+      lab != old.lab || accent != old.accent || ink != old.ink;
 }

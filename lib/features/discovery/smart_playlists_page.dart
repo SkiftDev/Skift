@@ -157,7 +157,13 @@ class SmartPlaylistsPage extends ConsumerWidget {
             FilledButton.icon(
               key: const Key('smart_create'),
               onPressed: () => edit(context, ref),
-              style: collectionActionStyle(),
+              style: tokens.useClassicPeach
+                  ? FilledButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                      backgroundColor: tokens.classicControl,
+                      foregroundColor: tokens.onClassicControl,
+                    )
+                  : collectionActionStyle(),
               icon: const Icon(Icons.add_rounded),
               label: const Text('Create smart playlist'),
             ),

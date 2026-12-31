@@ -1,3 +1,5 @@
+import '../../../shared/widgets/classic_heading.dart';
+import '../../../shared/widgets/classic_backdrop.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
@@ -10,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../player/widgets/player_artwork_boundary.dart';
+import '../../../core/local/local_playlists_controller.dart';
 import '../../../core/models/music_style.dart';
 import '../../../core/audio/audio_output_service.dart';
 import '../../../core/downloads/music_download_controller.dart';
@@ -1613,6 +1616,15 @@ class _YtmArtistChannelSheetState extends ConsumerState<YtmArtistChannelSheet> {
                 ),
               ),
 
+              // Keep motion above the blurred cover but behind the portrait and songs.
+              if (tokens.isClassic)
+                Positioned.fill(
+                  child: ClassicArt(
+                    key: const Key('artist_background_art'),
+                    artistHeroHeight: heroHeight + 20,
+                  ),
+                ),
+
               // 1. Main Scrollable Editorial Artist Canvas
               CustomScrollView(
                 controller: _scrollController,
@@ -1767,6 +1779,8 @@ class _YtmArtistChannelSheetState extends ConsumerState<YtmArtistChannelSheet> {
                                       ),
                                     ),
                                   ],
+                                  if (tokens.isClassic)
+                                    const ClassicBloom(size: 25),
                                   Text(
                                     context.musicArtist(displayName),
                                     textAlign: TextAlign.center,
@@ -1860,7 +1874,7 @@ class _YtmArtistChannelSheetState extends ConsumerState<YtmArtistChannelSheet> {
                                             shape: BoxShape.circle,
                                             color: songs.isEmpty
                                                 ? Colors.white.withAlpha(180)
-                                                : Colors.white,
+                                                : (tokens.useClassicPeach ? tokens.classicControl : Colors.white),
                                             boxShadow: [
                                               BoxShadow(
                                                 color: Colors.black
@@ -4729,6 +4743,20 @@ class _ArtistDefaultTrackActionSheet extends ConsumerWidget {
             unawaited(ctrl.playTrack(track, queue: queue));
           },
         ),
+        if (!track.isLive)
+          SkiftFloatingMoreItem(
+            icon: Icons.playlist_play_rounded,
+            classicSvg: ClassicSettingsIcons.playNextList,
+            label: 'Play next',
+            onTap: () {
+              ctrl.playNext(track);
+              Navigator.of(context).pop();
+              showTrackActionFeedback(
+                context,
+                'Playing "${context.musicTitle(track.title)}" next.',
+              );
+            },
+          ),
         SkiftFloatingMoreItem(
           icon: Icons.queue_music_rounded,
           classicSvg: ClassicSettingsIcons.addToQueueList,
@@ -5185,6 +5213,89 @@ class _ArtistReleaseTracksSheetState
     extends ConsumerState<_ArtistReleaseTracksSheet> {
   bool _loading = true;
   List<MediaTrack> _tracks = const [];
+  bool _savingPlaylist = false;
+  LocalPlaylist? _savedPlaylist;
+
+  Future<void> _saveOrDownloadPlaylist() async {
+    if (_savingPlaylist || _tracks.isEmpty) return;
+    HapticFeedback.selectionClick();
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (_savedPlaylist != null) {
+      final saved = _savedPlaylist!;
+      final downloadable =
+          saved.tracks.where((t) => !t.isLocal && !t.isLive).toList();
+      if (downloadable.isEmpty) return;
+      unawaited(
+        ref.read(musicDownloadProvider.notifier).downloadPlaylistBatch(
+              playlistId: saved.id,
+              playlistName: saved.name,
+              tracks: downloadable,
+            ),
+      );
+      messenger
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'Downloading ${downloadable.length} song${downloadable.length == 1 ? '' : 's'} from "${saved.name}"...',
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      return;
+    }
+
+    setState(() => _savingPlaylist = true);
+    try {
+      final saved = await ref
+          .read(localPlaylistsProvider.notifier)
+          .saveRemotePlaylist(widget.title, _tracks);
+      if (!mounted) return;
+      setState(() {
+        _savedPlaylist = saved;
+        _savingPlaylist = false;
+      });
+      final downloadable =
+          saved.tracks.where((t) => !t.isLocal && !t.isLive).toList();
+      messenger
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'Saved "${saved.name}" (${saved.tracks.length} songs) to your playlists',
+            ),
+            behavior: SnackBarBehavior.floating,
+            action: downloadable.isNotEmpty
+                ? SnackBarAction(
+                    label: 'Download all',
+                    onPressed: () {
+                      unawaited(
+                        ref
+                            .read(musicDownloadProvider.notifier)
+                            .downloadPlaylistBatch(
+                              playlistId: saved.id,
+                              playlistName: saved.name,
+                              tracks: downloadable,
+                            ),
+                      );
+                    },
+                  )
+                : null,
+          ),
+        );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _savingPlaylist = false);
+      messenger
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Could not save playlist right now.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    }
+  }
 
   @override
   void initState() {
@@ -5346,6 +5457,45 @@ class _ArtistReleaseTracksSheetState
                         ),
                       ),
                     ],
+                  ),
+                ),
+              if (_tracks.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      key: const Key('ytm_artist_save_playlist_button'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: _savedPlaylist != null
+                            ? tokens.accent
+                            : Colors.white,
+                        side: BorderSide(
+                          color: _savedPlaylist != null
+                              ? tokens.accent.withAlpha(160)
+                              : Colors.white.withAlpha(48),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                      onPressed:
+                          _savingPlaylist ? null : _saveOrDownloadPlaylist,
+                      icon: Icon(
+                        _savedPlaylist != null
+                            ? Icons.download_for_offline_outlined
+                            : Icons.playlist_add_rounded,
+                        size: 17,
+                      ),
+                      label: Text(
+                        _savingPlaylist
+                            ? 'Saving playlist...'
+                            : _savedPlaylist != null
+                                ? 'Saved · Download all (${_savedPlaylist!.tracks.where((t) => !t.isLocal && !t.isLive).length})'
+                                : 'Save as my playlist',
+                      ),
+                    ),
                   ),
                 ),
               Expanded(

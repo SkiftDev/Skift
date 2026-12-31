@@ -7,6 +7,18 @@ import 'package:flutter/widgets.dart';
 import 'skift_sound_lab_dsp.dart';
 
 typedef LabMeter = ({double reduction, bool overload});
+
+/// Linear magnitudes from the same native window. PCM is measured at
+/// conversion, before platform mixing, Bluetooth or device gain.
+typedef TuningLevels = ({
+  double input,
+  double pcm,
+  double truePeak,
+  bool clipped,
+  bool limiting,
+  double reduction,
+});
+
 typedef BluetoothVolume = ({int port, bool independent});
 typedef LabReadout = ({
   int rate,
@@ -32,6 +44,7 @@ class SoundLabTelemetry {
   final meter = ValueNotifier<LabMeter>((reduction: 0.0, overload: false));
   // Measured after limiting, before the final PCM safety stage.
   final overFullScale = ValueNotifier<bool>(false);
+  final tuningLevels = ValueNotifier<TuningLevels?>(null);
   final readout = ValueNotifier<LabReadout?>(null);
   final bluetooth = ValueNotifier<BluetoothVolume?>(null);
   bool? dvcActive;
@@ -63,7 +76,10 @@ class SoundLabTelemetry {
     _epoch++;
     _timer?.cancel();
     _timer = null;
-    if (!active) return;
+    if (!active) {
+      tuningLevels.value = null;
+      return;
+    }
     _token = null;
     _timer = Timer.periodic(const Duration(milliseconds: 32), (_) => _poll());
     unawaited(_poll());
@@ -78,7 +94,11 @@ class SoundLabTelemetry {
         'getLabFrame',
         {'token': _token, 'spectrum': showSpectrum},
       );
-      if (epoch != _epoch || data == null) return;
+      if (epoch != _epoch) return;
+      if (data == null) {
+        tuningLevels.value = null;
+        return;
+      }
       final port = data['bluetoothPort'];
       bluetooth.value = port is int && port > 0
           ? (port: port, independent: data['independentVolume'] == true)
@@ -100,6 +120,31 @@ class SoundLabTelemetry {
         reduction: (data['gr'] as num?)?.toDouble() ?? 0.0,
         overload: data['overload'] == true
       );
+      final input = data['preLimiterPeak'];
+      final pcm = data['pcmPeak'];
+      final truePeak = data['pcmTruePeak'];
+      final clipped = data['pcmClipped'];
+      tuningLevels.value = data['preview'] == false &&
+              data['bypass'] != true &&
+              input is num &&
+              input.isFinite &&
+              input >= 0 &&
+              pcm is num &&
+              pcm.isFinite &&
+              pcm >= 0 &&
+              truePeak is num &&
+              truePeak.isFinite &&
+              truePeak >= 0 &&
+              clipped is bool
+          ? (
+              input: input.toDouble(),
+              pcm: pcm.toDouble(),
+              truePeak: truePeak.toDouble(),
+              clipped: clipped,
+              limiting: meter.value.overload || meter.value.reduction >= 0.05,
+              reduction: meter.value.reduction,
+            )
+          : null;
       final response = data['response'];
       if (response is Float64List && response.length == 1029) {
         _token = data['token'] as String?;
@@ -120,6 +165,7 @@ class SoundLabTelemetry {
     } on MissingPluginException {
       if (epoch == _epoch) setActive(false);
     } on PlatformException {
+      if (epoch == _epoch) tuningLevels.value = null;
       // A format change may race a poll. Retry on the next visible frame.
     } finally {
       _busy = false;
@@ -132,6 +178,7 @@ class SoundLabTelemetry {
     spectrum.dispose();
     meter.dispose();
     overFullScale.dispose();
+    tuningLevels.dispose();
     readout.dispose();
     bluetooth.dispose();
   }

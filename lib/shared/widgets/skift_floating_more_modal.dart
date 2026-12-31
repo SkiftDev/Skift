@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/skift_theme.dart';
 import 'classic_settings_icons.dart';
+import 'classic_heading.dart';
 import 'library_interactions.dart';
 import 'minx_m3e_player_kit.dart';
 
@@ -429,7 +430,8 @@ class SkiftGlassFeatureModal extends StatelessWidget {
                                     child: Column(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Text(
+                                        context.tokens.isClassic ? ClassicHeading(title, size: 21)
+                                            : Text(
                                           title,
                                           textAlign: TextAlign.center,
                                           maxLines: 1,

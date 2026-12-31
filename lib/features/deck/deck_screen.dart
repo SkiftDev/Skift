@@ -1,3 +1,7 @@
+import 'dart:math' as math;
+import '../../shared/widgets/classic_backdrop.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -8,6 +12,7 @@ import '../../core/audio/system_equalizer_service.dart';
 import '../../core/models/audio_fx_state.dart';
 import '../../core/providers/skift_providers.dart';
 import '../../core/theme/skift_scroll_behavior.dart';
+import '../../shared/widgets/classic_heading.dart';
 import '../../core/theme/skift_theme.dart';
 import '../../shared/widgets/skift_luxury_switch.dart';
 import '../../shared/widgets/pill_glide_indicator.dart';
@@ -16,6 +21,7 @@ import '../player/widgets/quality_picker_sheet.dart';
 import '../player/widgets/spatial_audio_services_widgets.dart';
 import 'widgets/apple_x_sound_lab_view.dart';
 import 'widgets/eq_preset_sheet.dart';
+import 'widgets/classic_lab_style.dart';
 import 'widgets/fullscreen_eq.dart';
 import 'widgets/minx_sound_lab_view.dart';
 import 'widgets/skift_eq_widgets.dart';
@@ -26,6 +32,9 @@ import 'widgets/sound_tuning_screen.dart';
 import 'widgets/studio_dsp_scopes.dart';
 import 'widgets/studio_fx_controls.dart';
 import 'widgets/studio_module_svg_icons.dart';
+
+part 'widgets/classic_sound_lab.dart';
+part 'widgets/classic_tool_panel.dart';
 
 /// Dedicated full-section tools inside Sound Lab.
 /// Each tool opens into its own focused main section with a circular back
@@ -146,7 +155,9 @@ enum _EqViewMode {
 /// audio DSP tool, pill-slot vertical Equalizer faders, curve + XY filter mode,
 /// quick rotary macro strip, A/B compare, and custom preset management.
 class DeckScreen extends ConsumerStatefulWidget {
-  const DeckScreen({super.key});
+  const DeckScreen({super.key, this.dockHeight});
+
+  final ValueListenable<double>? dockHeight;
 
   @override
   ConsumerState<DeckScreen> createState() => _DeckScreenState();
@@ -842,12 +853,13 @@ class _DeckScreenState extends ConsumerState<DeckScreen> {
     final fxCtrl = ref.read(audioFxProvider.notifier);
     final sysEq = ref.watch(systemEqualizerProvider);
     final qualityBadge = fx.quality.shortLabel;
-    final qualityAccent = SoundLabMinimalPalette.switchAccent(context);
+    final qualityAccent = context.tokens.onClassicControl;
 
+    final reduceMotion = MediaQuery.disableAnimationsOf(context) || ref.watch(appSettingsProvider.select((s) => s.reduceMotion));
     final uiStyle = ref.watch(
       appSettingsProvider.select((s) => s.uiStyle),
     );
-    final bgColor = SoundLabMinimalPalette.canvas(context);
+    final bgColor = context.tokens.isClassic ? context.tokens.canvas : SoundLabMinimalPalette.canvas(context);
 
     return SoundLabSession(enabled:_activeSection==_SoundLabSection.equalizer,
       child:PopScope(
@@ -916,11 +928,14 @@ class _DeckScreenState extends ConsumerState<DeckScreen> {
                                         sysEq: sysEq,
                                         qualityBadge: qualityBadge,
                                         qualityAccent: qualityAccent,
+                                        reduceMotion: reduceMotion,
                                         hPad: hPad,
                                         physics: physics,
                                       ))
                             : _buildDedicatedToolSection(
                                 context: context,
+                                    sys: sysEq,
+                                    still: reduceMotion,
                                 section: _activeSection!,
                                 fx: fx,
                                 fxCtrl: fxCtrl,
@@ -1117,39 +1132,28 @@ class _DeckScreenState extends ConsumerState<DeckScreen> {
     required SystemEqualizerState sysEq,
     required String qualityBadge,
     required Color qualityAccent,
+    required bool reduceMotion,
     required double hPad,
     required ScrollPhysics physics,
   }) {
     final tokens = context.tokens;
-    final fg = SoundLabMinimalPalette.primaryText(context);
-    final muted = SoundLabMinimalPalette.subtleText(context);
-    final hairline = SoundLabMinimalPalette.hairline(context);
-    final activeGreen = SoundLabMinimalPalette.switchAccent(context);
-
+    final fg = tokens.ink;
+    final savedAccent = tokens.onClassicControl;
     return ListView(
       key: const Key('sound_lab_root'),
       controller: _hubScrollController,
       primary: false,
-      padding: EdgeInsets.fromLTRB(hPad, 14, hPad, MediaQuery.paddingOf(context).bottom + 196),
+      padding: EdgeInsets.fromLTRB(
+        hPad,
+        10,
+        hPad,
+        MediaQuery.paddingOf(context).bottom + 196,
+      ),
       physics: physics,
       children: [
-        // Top header row: large bold title + clean pill actions
         Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Expanded(
-              child: Text(
-                'Sound Lab',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.text.headlineLarge?.copyWith(
-                  color: fg,
-                  fontSize: 22.4,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.55,
-                ),
-              ),
-            ),
+            const Expanded(child: ClassicHeading('Sound Lab')),
             _MinimalPillChip(
               key: const Key('lab_quality_cycle_button'),
               label: qualityBadge,
@@ -1158,16 +1162,7 @@ class _DeckScreenState extends ConsumerState<DeckScreen> {
               highlighted: true,
               onTap: () => QualityPickerSheet.show(context),
             ),
-            const SizedBox(width: 5),
-            _MinimalPillChip(
-              key: const Key('lab_ab_compare_button'),
-              label: fx.isSlotB ? 'Slot B' : 'Slot A',
-              svgMarkup: _MinimalPillChip.compareSvg,
-              accent: activeGreen,
-              highlighted: fx.isSlotB,
-              onTap: fxCtrl.toggleAbSlot,
-            ),
-            const SizedBox(width: 5),
+            const SizedBox(width: 6),
             _MinimalPillChip(
               key: const Key('lab_save_preset_button'),
               label: 'Save',
@@ -1178,57 +1173,13 @@ class _DeckScreenState extends ConsumerState<DeckScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 16),
-
-        // Master DSP Engine Toggle Row (replaces cluttered screw chassis)
-        SoundLabToggleRow(
-          key: const Key('lab_master_bypass_button'),
-          icon: Icon(Icons.tune_rounded, size: 22, color: fg),
-          title: 'Sound Lab Engine',
-          value: !fx.masterBypass,
-          onChanged: (enabled) => fxCtrl.toggleMasterBypass(!enabled),
-        ),
-        if (fx.masterBypass)
-          Text(
-            'Sound Lab is bypassed. Audio plays directly without effects.',
-            style: context.text.bodySmall?.copyWith(
-              color: muted,
-              fontSize: 12.8,
-              height: 1.36,
-            ),
-          ),
-        SoundLabActionRow(
-          key: const Key('sound_tuning'),
-          icon: Icon(Icons.hearing_rounded, size: 22, color: fg),
-          title: 'Personalize your sound',
-          subtitle: 'Compare, tune and save a preset',
-          onTap: () => SoundTuningScreen.show(context),
-        ),
-        // Independent Sound Effects Preset & Equalizer Preset selector rows
-        Divider(height: 1, color: hairline),
-        SoundLabActionRow(
-          key: const Key('lab_vibe_preset_row'),
-          icon: Icon(Icons.graphic_eq_rounded, size: 22, color: fg),
-          title: 'Sound Effects Preset',
-          trailingValue: fx.customMode
-              ? (fx.activeMacro == VibeMacro.original
-                  ? 'Custom'
-                  : 'Custom · ${fx.activeMacro.label}')
-              : fx.activeMacro.label,
-          trailingHighlight:
-              fx.customMode || fx.activeMacro != VibeMacro.original,
-          onTap: () => _openVibePresetPicker(fx, fxCtrl),
-        ),
-        Divider(height: 1, color: hairline),
-        SoundLabActionRow(
-          key: const Key('lab_eq_preset_row'),
-          icon: Icon(Icons.equalizer_rounded, size: 22, color: fg),
-          title: 'Equalizer Preset',
-          trailingValue: fx.activeEqPresetLabel,
-          trailingHighlight: fx.isEqCustom ||
-              fx.activeSavedPresetId != null ||
-              fx.eqPreset != EqPreset.flat,
-          onTap: () => _openEqPresetPicker(fx, fxCtrl),
+        const SizedBox(height: 12),
+        _LabConsole(
+          fx: fx,
+          ctrl: fxCtrl,
+          still: reduceMotion,
+          openVibes: () => _openVibePresetPicker(fx, fxCtrl),
+          openEq: () => _openEqPresetPicker(fx, fxCtrl),
         ),
         if (fx.savedPresets.isNotEmpty) ...[
           SizedBox(
@@ -1241,7 +1192,7 @@ class _DeckScreenState extends ConsumerState<DeckScreen> {
                 final preset = fx.savedPresets[index];
                 return _MinimalPillChip(
                   label: preset.name,
-                  accent: activeGreen,
+                  accent: savedAccent,
                   highlighted:
                       !fx.isEqCustom && fx.activeSavedPresetId == preset.id,
                   onTap: () => fxCtrl.applyCustomPreset(preset),
@@ -1252,153 +1203,48 @@ class _DeckScreenState extends ConsumerState<DeckScreen> {
           ),
           const SizedBox(height: 10),
         ],
-        Divider(height: 1, color: hairline),
-        const SizedBox(height: 18),
-
-        // Quick Tone & Space Rotary Strip (clean minimalist obsidian strip)
-        Text(
-          'QUICK CONTROLS',
-          style: context.text.labelSmall?.copyWith(
-            color: muted,
-            fontSize: 10.8,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 1.0,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Container(
-          key: const Key('lab_vst_knob_deck'),
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-          decoration: BoxDecoration(
-            color: SoundLabMinimalPalette.capsuleFill(context),
-            borderRadius: BorderRadius.circular(17),
-            border: Border.all(color: hairline, width: 0.7),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: IgnorePointer(
-                  ignoring: fx.boomBoxBassPlus,
-                  child: Opacity(
-                    opacity: fx.boomBoxBassPlus ? 0.38 : 1.0,
-                    child: StudioRotaryKnob(
-                      key: const Key('vst_knob_bass'),
-                      label: 'Bass',
-                      valueText: _formatSignedDb(fx.bassGainDb),
-                      value: fx.bassGainDb,
-                      min: 0.0,
-                      max: 15.0,
-                      defaultValue: 0.0,
-                      bipolar: false,
-                      size: 44,
-                      accent: activeGreen,
-                      onChanged: fxCtrl.setBassGainDb,
-                    ),
-                  ),
-                ),
-              ),
-              Expanded(
-                child: IgnorePointer(
-                  ignoring: fx.boomBoxBassPlus,
-                  child: Opacity(
-                    opacity: fx.boomBoxBassPlus ? 0.38 : 1.0,
-                    child: StudioRotaryKnob(
-                      key: const Key('vst_knob_treble'),
-                      label: 'Treble',
-                      valueText: _formatSignedDb(fx.trebleGainDb),
-                      value: fx.trebleGainDb,
-                      min: 0.0,
-                      max: 15.0,
-                      defaultValue: 0.0,
-                      bipolar: false,
-                      size: 44,
-                      accent: tokens.accent,
-                      onChanged: fxCtrl.setTrebleGainDb,
-                    ),
-                  ),
-                ),
-              ),
-              Expanded(
-                child: StudioRotaryKnob(
-                  key: const Key('vst_knob_reverb'),
-                  label: 'Reverb',
-                  valueText: '${(fx.reverbWet * 100).round()}%',
-                  value: fx.reverbWet,
-                  min: 0,
-                  max: 1,
-                  defaultValue: 0,
-                  size: 44,
-                  accent: SkiftPalette.electricViolet,
-                  onChanged: fxCtrl.setReverbWet,
-                ),
-              ),
-              Expanded(
-                child: StudioRotaryKnob(
-                  key: const Key('vst_knob_pitch'),
-                  label: 'Pitch',
-                  valueText:
-                      '${fx.pitchSemitones >= 0 ? '+' : ''}${fx.pitchSemitones.toStringAsFixed(1)}st',
-                  value: fx.pitchSemitones,
-                  min: -12,
-                  max: 12,
-                  defaultValue: 0,
-                  bipolar: true,
-                  size: 44,
-                  accent: SkiftPalette.iceCyan,
-                  onChanged: (v) =>
-                      fxCtrl.setPitchSemitones((v * 2).round() / 2.0),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 20),
-
-        // Dedicated Tool Main Sections List (each tool opens its own section)
         Row(
           children: [
-            Text(
-              'AUDIO TOOLS',
-              style: context.text.labelSmall?.copyWith(
-                color: muted,
-                fontSize: 10.8,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 1.0,
-              ),
-            ),
-            const Spacer(),
-            Text(
-              fx.masterBypass ? 'Bypassed' : '${fx.activeModuleCount} active',
-              style: context.text.bodySmall?.copyWith(
-                color: fx.activeModuleCount > 0 && !fx.masterBypass
-                    ? activeGreen
-                    : muted,
-                fontSize: 11.4,
-                fontWeight: FontWeight.w500,
+            const Expanded(child: _LabTitle('Quick controls')),
+            TextButton.icon(
+              key: const Key('sound_tuning'),
+              onPressed: () => SoundTuningScreen.show(context),
+              icon: const Icon(Icons.hearing_rounded, size: 17),
+              label: const Text('Personalize'),
+              style: TextButton.styleFrom(
+                foregroundColor: tokens.onClassicControl,
+                backgroundColor: tokens.classicControl,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 7),
-        Divider(height: 1, color: hairline),
-        for (final section in _SoundLabSection.values) ...[
-          SoundLabActionRow(
-            key: Key('sound_lab_tool_${section.id}'),
-            icon: StudioModuleSvgIcon(
-              section.glyph,
-              size: 19.5,
-              color: _isSectionActive(section, fx, sysEq) ? activeGreen : fg,
+        const SizedBox(height: 6),
+        _LabDials(
+          fx: fx,
+          ctrl: fxCtrl,
+          still: reduceMotion,
+          formatDb: _formatSignedDb,
+        ),
+        const SizedBox(height: 18),
+        Row(
+          children: [
+            const Expanded(child: _LabTitle('Audio tools')),
+            Text(
+              fx.masterBypass ? 'Bypassed' : '${fx.activeModuleCount} active',
+              style: context.text.bodySmall?.copyWith(
+                color: tokens.inkMuted,
+                fontWeight: FontWeight.w600,
+              ),
             ),
-            title: section.title,
-            subtitle: section.subtitle,
-            trailingValue: _sectionStatus(section, fx, sysEq),
-            trailingHighlight: _isSectionActive(section, fx, sysEq),
-            activeAccent: activeGreen,
-            onTap: () => _openSection(section),
-          ),
-          Divider(height: 1, color: hairline),
-        ],
-
+          ],
+        ),
+        const SizedBox(height: 10),
+        _LabTools(
+          still: reduceMotion,
+          active: (s) => _isSectionActive(s, fx, sysEq),
+          status: (s) => _sectionStatus(s, fx, sysEq),
+          open: _openSection,
+        ),
         const SizedBox(height: 14),
         // Centered Reset all effects action
         Center(
@@ -1423,7 +1269,7 @@ class _DeckScreenState extends ConsumerState<DeckScreen> {
           ),
         ),
       ],
-    );
+    ).withClassicArt(context);
   }
 
   // ===========================================================================
@@ -1432,21 +1278,35 @@ class _DeckScreenState extends ConsumerState<DeckScreen> {
 
   Widget _buildDedicatedToolSection({
     required BuildContext context,
+    required SystemEqualizerState sys,
+    required bool still,
     required _SoundLabSection section,
     required AudioFxState fx,
     required AudioFxNotifier fxCtrl,
     required double hPad,
     required ScrollPhysics physics,
   }) {
-    final fg = SoundLabMinimalPalette.primaryText(context);
-    final muted = SoundLabMinimalPalette.subtleText(context);
-    final hairline = SoundLabMinimalPalette.hairline(context);
-    final activeGreen = SoundLabMinimalPalette.switchAccent(context);
+    final classic = context.tokens.isClassic;
+    final fg = classic
+        ? context.tokens.ink
+        : SoundLabMinimalPalette.primaryText(context);
+    final muted = classic
+        ? context.tokens.inkMuted
+        : SoundLabMinimalPalette.subtleText(context);
+    final hairline = classic
+        ? context.tokens.border.withAlpha(110)
+        : SoundLabMinimalPalette.hairline(context);
+    final activeGreen = classic
+        ? (Theme.of(context).brightness == Brightness.dark
+              ? section.tint
+              : Color.lerp(section.tint, Colors.black, .55)!)
+        : SoundLabMinimalPalette.switchAccent(context);
     final topPad = context.tokens.isAppleX
         ? MediaQuery.paddingOf(context).top + 12
         : 12.0;
 
-    return ListView(
+    final dock = section == _SoundLabSection.equalizer ? widget.dockHeight : null;
+    final list = ListView(
       key: Key('sound_lab_section_${section.id}'),
       controller: _sectionScrollController,
       primary: false,
@@ -1454,217 +1314,379 @@ class _DeckScreenState extends ConsumerState<DeckScreen> {
         hPad,
         topPad,
         hPad,
-        MediaQuery.paddingOf(context).bottom + 196,
+        dock == null ? MediaQuery.paddingOf(context).bottom + 196 : 16,
       ),
       physics: physics,
       children: [
-        // Top Studio Nav Bar: circular glass back button + (in Equalizer)
-        // inline live status badge & master power switch
-        Row(
-          children: [
-            SoundLabBackButton(
-              key: const Key('sound_lab_section_back_button'),
-              onTap: _closeSection,
-            ),
-            if (section == _SoundLabSection.equalizer) ...[
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: SoundLabMinimalPalette.capsuleFill(context),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: !fx.masterBypass
-                        ? activeGreen.withAlpha(90)
-                        : hairline,
-                    width: 0.75,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      fx.masterBypass
-                          ? Icons.power_settings_new_rounded
-                          : Icons.graphic_eq_rounded,
-                      size: 13,
-                      color: fx.masterBypass ? muted : activeGreen,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      fx.masterBypass ? 'BYPASSED' : 'DSP ACTIVE',
-                      style: SkiftTheme.mono(
-                        color: fx.masterBypass ? muted : fg,
-                        size: 9.8,
-                        weight: FontWeight.w700,
-                        letterSpacing: 0.6,
-                      ),
-                    ),
-                  ],
-                ),
+        if (classic) ...[
+          Row(
+            children: [
+              SoundLabBackButton(
+                key: const Key('sound_lab_section_back_button'),
+                onTap: _closeSection,
               ),
               const SizedBox(width: 10),
-              SkiftLuxurySwitch(
-                value: !fx.masterBypass,
-                semanticsLabel: 'Equalizer Power',
-                onChanged: (enabled) => fxCtrl.toggleMasterBypass(!enabled),
-              ),
+              Expanded(child: ClassicHeading(section.title, size: 28)),
+              if (section == _SoundLabSection.equalizer)
+                IconButton(
+                  key: const Key('eq_fullscreen_button'),
+                  tooltip: 'Full screen',
+                  onPressed: _openFullscreenEq,
+                  icon: const Icon(Icons.fullscreen_rounded),
+                ),
             ],
-          ],
-        ),
-        const SizedBox(height: 16),
-
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                section.title,
-                style: context.text.headlineLarge?.copyWith(
-                  color: fg,
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.8,
-                ),
-              ),
-            ),
-            if (section == _SoundLabSection.equalizer)
-              TextButton.icon(
-                key: const Key('eq_fullscreen_button'),
-                onPressed: _openFullscreenEq,
-                icon: const Icon(Icons.fullscreen_rounded, size: 22),
-                label: const Text('Full screen'),
-                style: TextButton.styleFrom(
-                  foregroundColor: fg,
-                  backgroundColor: SoundLabMinimalPalette.capsuleFill(context),
-                ),
-              ),
-          ],
-        ),
-        if (section == _SoundLabSection.equalizer) ...[
-          const SizedBox(height: 3),
-          Text(
-            fx.eqMode == EqMode.parametric
-                ? 'Parametric EQ (Up to 32 Bands · L/R Split) · True Preamp & Limiter'
-                : '${fx.graphicBandCount}-Band ISO Graphic EQ · True Preamp & Limiter',
-            style: context.text.bodySmall?.copyWith(
-              color: muted,
-              fontSize: 12.4,
-              letterSpacing: -0.1,
-            ),
           ),
-        ],
-        const SizedBox(height: 14),
+          const SizedBox(height: 10),
+          if (section != _SoundLabSection.systemEq)
+            Builder(
+              builder: (context) {
+                final (label, switchKey, active, onToggle) = switch (section) {
+                  _SoundLabSection.equalizer => (
+                      fx.masterBypass
+                          ? 'Master bypass on'
+                          : fx.eqEnabled
+                              ? 'EQ bands on'
+                              : 'EQ bands off',
+                      const Key('eq_power_switch'),
+                      !fx.masterBypass && fx.eqEnabled,
+                      (bool enabled) {
+                        if (enabled && fx.masterBypass) {
+                          fxCtrl.toggleMasterBypass(false);
+                        }
+                        fxCtrl.setEqEnabled(enabled);
+                      },
+                    ),
+                  _SoundLabSection.tone => (
+                      fx.masterBypass
+                          ? 'Tone bypassed (master)'
+                          : fx.toneEnabled
+                              ? 'Tone enabled'
+                              : 'Tone bypassed',
+                      const Key('tone_power_switch'),
+                      !fx.masterBypass && fx.toneEnabled,
+                      (bool enabled) {
+                        if (enabled && fx.masterBypass) {
+                          fxCtrl.toggleMasterBypass(false);
+                        }
+                        fxCtrl.setToneEnabled(enabled);
+                      },
+                    ),
+                  _SoundLabSection.autoeq => (
+                      fx.masterBypass
+                          ? 'AutoEQ bypassed (master)'
+                          : fx.autoEqEnabled
+                              ? 'AutoEQ enabled'
+                              : 'AutoEQ bypassed',
+                      const Key('autoeq_power_switch'),
+                      !fx.masterBypass && fx.autoEqEnabled,
+                      (bool enabled) {
+                        if (enabled && fx.masterBypass) {
+                          fxCtrl.toggleMasterBypass(false);
+                        }
+                        fxCtrl.setAutoEqEnabled(enabled);
+                      },
+                    ),
+                  _ => (
+                      fx.masterBypass
+                          ? 'Sound Lab FX bypassed (master)'
+                          : fx.soundLabFxEnabled
+                              ? 'Sound Lab FX on'
+                              : 'Sound Lab FX off',
+                      const Key('sound_lab_fx_power_switch'),
+                      !fx.masterBypass && fx.soundLabFxEnabled,
+                      (bool enabled) => fxCtrl.setSoundLabFxEnabled(enabled),
+                    ),
+                };
+                return Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: context.text.labelLarge?.copyWith(color: muted),
+                      ),
+                    ),
+                    SkiftLuxurySwitch(
+                      key: switchKey,
+                      value: active,
+                      activeColor: context.tokens.classicControl,
+                      semanticsLabel: section == _SoundLabSection.equalizer
+                          ? 'EQ bands'
+                          : section == _SoundLabSection.tone
+                              ? 'Tone'
+                              : section == _SoundLabSection.autoeq
+                                  ? 'AutoEQ'
+                                  : 'Sound Lab FX',
+                      compact: true,
+                      onChanged: onToggle,
+                    ),
+                  ],
+                );
+              },
+            ),
+          const SizedBox(height: 10),
+          if (section != _SoundLabSection.equalizer) ...[
+            _ToolPanel(
+              section: section,
+              fx: fx,
+              ctrl: fxCtrl,
+              sys: sys,
+              still: still,
+            ),
+            const SizedBox(height: 14),
+          ],
+        ] else ...[
+          // Top Studio Nav Bar: circular glass back button + (in Equalizer)
+          // inline live status badge & master power switch
+          Row(
+            children: [
+              SoundLabBackButton(
+                key: const Key('sound_lab_section_back_button'),
+                onTap: _closeSection,
+              ),
+              if (section == _SoundLabSection.equalizer) ...[
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: SoundLabMinimalPalette.capsuleFill(context),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: (!fx.masterBypass && fx.eqEnabled)
+                          ? activeGreen.withAlpha(90)
+                          : hairline,
+                      width: 0.75,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        (fx.masterBypass || !fx.eqEnabled)
+                            ? Icons.power_settings_new_rounded
+                            : Icons.graphic_eq_rounded,
+                        size: 13,
+                        color: (fx.masterBypass || !fx.eqEnabled)
+                            ? muted
+                            : activeGreen,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        fx.masterBypass
+                            ? 'BYPASSED'
+                            : fx.eqEnabled
+                                ? 'BANDS ON'
+                                : 'BANDS OFF',
+                        style: SkiftTheme.mono(
+                          color: (fx.masterBypass || !fx.eqEnabled)
+                              ? muted
+                              : fg,
+                          size: 9.8,
+                          weight: FontWeight.w700,
+                          letterSpacing: 0.6,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                SkiftLuxurySwitch(
+                  key: const Key('eq_power_switch'),
+                  value: !fx.masterBypass && fx.eqEnabled,
+                  semanticsLabel: 'EQ bands',
+                  onChanged: (enabled) {
+                    if (enabled && fx.masterBypass) {
+                      fxCtrl.toggleMasterBypass(false);
+                    }
+                    fxCtrl.setEqEnabled(enabled);
+                  },
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 16),
 
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  section.title,
+                  style: context.text.headlineLarge?.copyWith(
+                    color: fg,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.8,
+                  ),
+                ),
+              ),
+              if (section == _SoundLabSection.equalizer)
+                TextButton.icon(
+                  key: const Key('eq_fullscreen_button'),
+                  onPressed: _openFullscreenEq,
+                  icon: const Icon(Icons.fullscreen_rounded, size: 22),
+                  label: const Text('Full screen'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: fg,
+                    backgroundColor: SoundLabMinimalPalette.capsuleFill(
+                      context,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          if (section == _SoundLabSection.equalizer) ...[
+            const SizedBox(height: 3),
+            Text(
+              fx.eqMode == EqMode.parametric
+                  ? 'Parametric EQ (Up to 32 Bands · L/R Split) · True Preamp & Limiter'
+                  : '${fx.graphicBandCount}-Band ISO Graphic EQ · True Preamp & Limiter',
+              style: context.text.bodySmall?.copyWith(
+                color: muted,
+                fontSize: 12.4,
+                letterSpacing: -0.1,
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+        ],
+        // Keep the list indices stable when editing a band re-enables EQ.
+        if (section == _SoundLabSection.equalizer)
+          !fx.masterBypass && !fx.eqEnabled
+              ? Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    'Only the EQ bands are off. Tone, AutoEQ, preamp and limiter keep their settings.',
+                    key: const Key('eq_bypass_explanation'),
+                    style: context.text.bodySmall?.copyWith(color: muted),
+                  ),
+                )
+              : const SizedBox.shrink(),
         // Tool-specific full section body
         ...switch (section) {
           _SoundLabSection.equalizer => _buildEqualizerSectionBody(
-              context: context,
-              fx: fx,
-              fxCtrl: fxCtrl,
-              fg: fg,
-              muted: muted,
-              hairline: hairline,
-              activeGreen: activeGreen,
-            ),
+            context: context,
+            fx: fx,
+            fxCtrl: fxCtrl,
+            fg: fg,
+            muted: muted,
+            hairline: hairline,
+            activeGreen: activeGreen,
+          ),
           _SoundLabSection.systemEq => [
-              SystemWideEqSectionBody(accent: activeGreen),
-            ],
+            SystemWideEqSectionBody(accent: activeGreen),
+          ],
           _SoundLabSection.tempo => _buildTempoSectionBody(
-              context: context,
-              fx: fx,
-              fxCtrl: fxCtrl,
-              fg: fg,
-              muted: muted,
-              hairline: hairline,
-              activeGreen: activeGreen,
-            ),
+            context: context,
+            fx: fx,
+            fxCtrl: fxCtrl,
+            fg: fg,
+            muted: muted,
+            hairline: hairline,
+            activeGreen: activeGreen,
+          ),
           _SoundLabSection.pitch => _buildPitchSectionBody(
-              context: context,
-              fx: fx,
-              fxCtrl: fxCtrl,
-              fg: fg,
-              muted: muted,
-              hairline: hairline,
-              activeGreen: activeGreen,
-            ),
+            context: context,
+            fx: fx,
+            fxCtrl: fxCtrl,
+            fg: fg,
+            muted: muted,
+            hairline: hairline,
+            activeGreen: activeGreen,
+          ),
           _SoundLabSection.reverb => _buildReverbSectionBody(
-              context: context,
-              fx: fx,
-              fxCtrl: fxCtrl,
-              fg: fg,
-              muted: muted,
-              hairline: hairline,
-              activeGreen: activeGreen,
-            ),
+            context: context,
+            fx: fx,
+            fxCtrl: fxCtrl,
+            fg: fg,
+            muted: muted,
+            hairline: hairline,
+            activeGreen: activeGreen,
+          ),
           _SoundLabSection.delay => _buildDelaySectionBody(
-              context: context,
-              fx: fx,
-              fxCtrl: fxCtrl,
-              fg: fg,
-              muted: muted,
-              hairline: hairline,
-              activeGreen: activeGreen,
-            ),
+            context: context,
+            fx: fx,
+            fxCtrl: fxCtrl,
+            fg: fg,
+            muted: muted,
+            hairline: hairline,
+            activeGreen: activeGreen,
+          ),
           _SoundLabSection.stutter => _buildStutterSectionBody(
-              context: context,
-              fx: fx,
-              fxCtrl: fxCtrl,
-              fg: fg,
-              muted: muted,
-              hairline: hairline,
-              activeGreen: activeGreen,
-            ),
+            context: context,
+            fx: fx,
+            fxCtrl: fxCtrl,
+            fg: fg,
+            muted: muted,
+            hairline: hairline,
+            activeGreen: activeGreen,
+          ),
           _SoundLabSection.drive => _buildDriveSectionBody(
-              context: context,
-              fx: fx,
-              fxCtrl: fxCtrl,
-              fg: fg,
-              muted: muted,
-              hairline: hairline,
-              activeGreen: activeGreen,
-            ),
+            context: context,
+            fx: fx,
+            fxCtrl: fxCtrl,
+            fg: fg,
+            muted: muted,
+            hairline: hairline,
+            activeGreen: activeGreen,
+          ),
           _SoundLabSection.tone => _buildToneSectionBody(
-              context: context,
-              fx: fx,
-              fxCtrl: fxCtrl,
-              fg: fg,
-              muted: muted,
-              hairline: hairline,
-              activeGreen: activeGreen,
-            ),
+            context: context,
+            fx: fx,
+            fxCtrl: fxCtrl,
+            fg: fg,
+            muted: muted,
+            hairline: hairline,
+            activeGreen: activeGreen,
+          ),
           _SoundLabSection.compressor => _buildCompressorSectionBody(
-              context: context,
-              fx: fx,
-              fxCtrl: fxCtrl,
-              fg: fg,
-              muted: muted,
-              hairline: hairline,
-              activeGreen: activeGreen,
-            ),
+            context: context,
+            fx: fx,
+            fxCtrl: fxCtrl,
+            fg: fg,
+            muted: muted,
+            hairline: hairline,
+            activeGreen: activeGreen,
+          ),
           _SoundLabSection.spatial => _buildSpatialSectionBody(
-              context: context,
-              fx: fx,
-              fxCtrl: fxCtrl,
-              fg: fg,
-              muted: muted,
-              hairline: hairline,
-              activeGreen: activeGreen,
-            ),
+            context: context,
+            fx: fx,
+            fxCtrl: fxCtrl,
+            fg: fg,
+            muted: muted,
+            hairline: hairline,
+            activeGreen: activeGreen,
+          ),
           _SoundLabSection.autoeq => _buildAutoEqSectionBody(
-              context: context,
-              fx: fx,
-              fxCtrl: fxCtrl,
-              fg: fg,
-              muted: muted,
-              hairline: hairline,
-              activeGreen: activeGreen,
-            ),
+            context: context,
+            fx: fx,
+            fxCtrl: fxCtrl,
+            fg: fg,
+            muted: muted,
+            hairline: hairline,
+            activeGreen: activeGreen,
+          ),
         },
       ],
     );
+    final content = dock == null
+        ? list
+        : ValueListenableBuilder<double>(
+            valueListenable: dock,
+            child: list,
+            builder: (context, height, child) => Padding(
+              padding: EdgeInsets.only(bottom: height),
+              child: child,
+            ),
+          );
+    return classic
+        ? ClassicLabStyle(
+            accent: activeGreen,
+            still: still,
+            child: content.withClassicArt(context),
+          )
+        : content;
   }
 
   // ---------------------------------------------------------------------------
@@ -2227,7 +2249,7 @@ class _DeckScreenState extends ConsumerState<DeckScreen> {
             ),
             const SizedBox(height: 14),
 
-      ], key: const Key('fx_module_eq')),
+      ], key: const Key('fx_module_eq'),),
       group([
             // 5. Real DSP Auto-Preamp + Dedicated Zero-Coloring Brickwall Limiter
             Row(
@@ -2398,7 +2420,7 @@ class _DeckScreenState extends ConsumerState<DeckScreen> {
             Container(
               padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
               decoration: BoxDecoration(
-                color: SoundLabMinimalPalette.capsuleFill(context),
+                color: context.tokens.isClassic ? context.tokens.surface : SoundLabMinimalPalette.capsuleFill(context),
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: hairline, width: 0.7),
               ),
@@ -2519,7 +2541,7 @@ class _DeckScreenState extends ConsumerState<DeckScreen> {
                   height: 38,
                   padding: const EdgeInsets.all(2.5),
                   decoration: BoxDecoration(
-                    color: SoundLabMinimalPalette.capsuleFill(context),
+                    color: context.tokens.isClassic ? context.tokens.surface : SoundLabMinimalPalette.capsuleFill(context),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: hairline, width: 0.7),
                   ),
@@ -2639,13 +2661,15 @@ class _DeckScreenState extends ConsumerState<DeckScreen> {
               decaySec: fx.reverbDecay,
               preDelayMs: fx.reverbPreDelayMs,
               hfDampingHz: fx.reverbHfDampingHz,
-              accent: SkiftPalette.electricViolet,
+              accent: context.tokens.isClassic && Theme.of(context).brightness == Brightness.light
+                  ? activeGreen
+                  : SkiftPalette.electricViolet,
             ),
             const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
               decoration: BoxDecoration(
-                color: SoundLabMinimalPalette.capsuleFill(context),
+                color: context.tokens.isClassic ? context.tokens.surface : SoundLabMinimalPalette.capsuleFill(context),
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: hairline, width: 0.7),
               ),
@@ -2757,13 +2781,15 @@ class _DeckScreenState extends ConsumerState<DeckScreen> {
               timeMs: fx.delayTimeMs,
               feedback: fx.delayFeedback,
               toneHz: fx.delayToneHz,
-              accent: SkiftPalette.tangerine,
+              accent: context.tokens.isClassic && Theme.of(context).brightness == Brightness.light
+                  ? activeGreen
+                  : SkiftPalette.tangerine,
             ),
             const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
               decoration: BoxDecoration(
-                color: SoundLabMinimalPalette.capsuleFill(context),
+                color: context.tokens.isClassic ? context.tokens.surface : SoundLabMinimalPalette.capsuleFill(context),
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: hairline, width: 0.7),
               ),
@@ -2879,13 +2905,15 @@ class _DeckScreenState extends ConsumerState<DeckScreen> {
               stutterRateHz: fx.stutterRateHz,
               panDepth: fx.autoPanDepth,
               panRateHz: fx.autoPanRateHz,
-              accent: SkiftPalette.neonMagenta,
+              accent: context.tokens.isClassic && Theme.of(context).brightness == Brightness.light
+                  ? activeGreen
+                  : SkiftPalette.neonMagenta,
             ),
             const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
               decoration: BoxDecoration(
-                color: SoundLabMinimalPalette.capsuleFill(context),
+                color: context.tokens.isClassic ? context.tokens.surface : SoundLabMinimalPalette.capsuleFill(context),
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: hairline, width: 0.7),
               ),
@@ -2993,13 +3021,15 @@ class _DeckScreenState extends ConsumerState<DeckScreen> {
               bitcrusher: fx.bitcrusher,
               chorusMix: fx.chorusMix,
               chorusRateHz: fx.chorusRateHz,
-              accent: SkiftPalette.sunnyYellow,
+              accent: context.tokens.isClassic && Theme.of(context).brightness == Brightness.light
+                  ? activeGreen
+                  : SkiftPalette.sunnyYellow,
             ),
             const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
               decoration: BoxDecoration(
-                color: SoundLabMinimalPalette.capsuleFill(context),
+                color: context.tokens.isClassic ? context.tokens.surface : SoundLabMinimalPalette.capsuleFill(context),
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: hairline, width: 0.7),
               ),
@@ -3157,7 +3187,7 @@ class _DeckScreenState extends ConsumerState<DeckScreen> {
             Container(
               padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
               decoration: BoxDecoration(
-                color: SoundLabMinimalPalette.capsuleFill(context),
+                color: context.tokens.isClassic ? context.tokens.surface : SoundLabMinimalPalette.capsuleFill(context),
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: hairline, width: 0.7),
               ),
@@ -3319,7 +3349,7 @@ class _DeckScreenState extends ConsumerState<DeckScreen> {
             Container(
               padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
               decoration: BoxDecoration(
-                color: SoundLabMinimalPalette.capsuleFill(context),
+                color: context.tokens.isClassic ? context.tokens.surface : SoundLabMinimalPalette.capsuleFill(context),
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: hairline, width: 0.7),
               ),
@@ -3467,7 +3497,7 @@ class _DeckScreenState extends ConsumerState<DeckScreen> {
     required Color activeGreen,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final capsuleFill = SoundLabMinimalPalette.capsuleFill(context);
+    final capsuleFill = context.tokens.isClassic ? context.tokens.surface : SoundLabMinimalPalette.capsuleFill(context);
     final effectiveRadarWidth = fx.monoDownmix
         ? 0.0
         : (fx.stereoWidth + fx.stereoExpander * 0.95).clamp(0.0, 2.0);
@@ -3647,7 +3677,7 @@ class _DeckScreenState extends ConsumerState<DeckScreen> {
                         width: 108,
                         child: StudioSpatial8dRadar(
                           height: 118,
-                          enabled8d: fx.spatial8d && !fx.masterBypass,
+                          enabled8d: fx.spatial8d && !fx.masterBypass && !MediaQuery.disableAnimationsOf(context) && !ref.read(appSettingsProvider).reduceMotion,
                           orbitHz: fx.orbit8dSpeedHz,
                           pan: fx.stereoPan,
                           stereoWidth: effectiveRadarWidth,
@@ -3872,7 +3902,7 @@ class _DeckScreenState extends ConsumerState<DeckScreen> {
     required Color activeGreen,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark
+    final cardBg = context.tokens.isClassic ? context.tokens.surface : isDark
         ? const Color(0xFF0E1014)
         : SoundLabMinimalPalette.lightCard;
 
@@ -3963,15 +3993,6 @@ class _MinimalPillChip extends StatelessWidget {
 </svg>
 ''';
 
-  /// iOS-style machined-duotone A/B dual-slot compare swap SVG.
-  static const String compareSvg = '''
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
-  <rect x="3.2" y="4.2" width="11.2" height="11.2" rx="3.0" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.65"/>
-  <rect x="9.6" y="8.6" width="11.2" height="11.2" rx="3.0" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.65"/>
-  <path d="M13.3 14.2H17.1" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/>
-</svg>
-''';
-
   /// iOS-style machined-duotone rounded preset bookmark-plus SVG.
   static const String saveSvg = '''
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
@@ -4001,8 +4022,8 @@ class _MinimalPillChip extends StatelessWidget {
       onLongPress: onLongPress,
       child: Container(
         padding: EdgeInsets.symmetric(
-          horizontal: svgMarkup != null ? 8 : 9,
-          vertical: 4.5,
+          horizontal: svgMarkup != null ? 10 : 9,
+          vertical: 8,
         ),
         decoration: BoxDecoration(
           color: highlighted
@@ -4031,7 +4052,7 @@ class _MinimalPillChip extends StatelessWidget {
               maxLines: 1,
               style: context.text.labelMedium?.copyWith(
                 color: itemColor,
-                fontSize: 10.5,
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
                 letterSpacing: -0.1,
               ),

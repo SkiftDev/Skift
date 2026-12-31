@@ -29,7 +29,7 @@ import 'flac_authenticity_card.dart';
 
 /// Accent tint for a local audio format pill, respecting minimal monochrome mode.
 Color localFormatTint(String format, SkiftThemeTokens tokens) {
-  if (tokens.isMinimal) return tokens.ink;
+  if (tokens.monochromeArt) return tokens.ink;
   return switch (format.toUpperCase()) {
     'HI-RES' => tokens.amber,
     'FLAC' => SkiftPalette.iceCyan,
@@ -2598,7 +2598,7 @@ class _ManagedFolderTile extends StatelessWidget {
     final muted = SkiftGlassFeatureModal.mutedInk(context);
     final tint = selected
         ? tokens.accent
-        : (tokens.isMinimal ? fg : SkiftPalette.iceCyan);
+        : (tokens.monochromeArt ? fg : SkiftPalette.iceCyan);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onFilter,

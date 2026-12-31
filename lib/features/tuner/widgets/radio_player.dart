@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/models/radio_station.dart';
 import '../../../shared/widgets/animated_playing_bars.dart';
 
+import '../../../core/theme/skift_theme.dart';
+import 'classic_radio_art.dart';
+
 const radioPeach = Color(0xFFFF9A5C);
 
 Color radioAccent(BuildContext context) =>
@@ -63,6 +66,7 @@ class RadioPlayer extends StatelessWidget {
                 : 'Tune in';
     final duration =
         reduceMotion ? Duration.zero : const Duration(milliseconds: 220);
+    final classic = context.tokens.isClassic;
     const cream = Color(0xFFFFC59D);
 
     return LayoutBuilder(
@@ -76,28 +80,47 @@ class RadioPlayer extends StatelessWidget {
             color: const Color(0xFF211827),
             child: Stack(
               children: [
-                Positioned.fill(
-                  child: Image.asset(
-                    'assets/illustrations/radio_sunset.webp',
-                    fit: BoxFit.cover,
-                    alignment: const Alignment(0.86, -0.55),
-                    excludeFromSemantics: true,
+                if (classic) ...[
+                  const Positioned.fill(
+                    child: ColoredBox(color: Color(0xff453069)),
                   ),
-                ),
-                const Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          Color(0xD91A1121),
-                          Color(0xA31A1121),
-                          Color(0x001A1121),
-                        ],
-                        stops: [0, 0.42, 0.79],
+                  Positioned(
+                    right: 0,
+                    top: 0,
+                    bottom: constraints.maxWidth < 350 ||
+                            MediaQuery.textScalerOf(context).scale(14) > 15
+                        ? 54
+                        : 0,
+                    width: constraints.maxWidth * .42,
+                    child: ClassicRadioArt(
+                      key: ValueKey((station.stableKey, isPlaying)),
+                      reduceMotion: reduceMotion,
+                    ),
+                  ),
+                ] else ...[
+                  Positioned.fill(
+                    child: Image.asset(
+                      'assets/illustrations/radio_sunset.webp',
+                      fit: BoxFit.cover,
+                      alignment: const Alignment(0.86, -0.55),
+                      excludeFromSemantics: true,
+                    ),
+                  ),
+                  const Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Color(0xD91A1121),
+                            Color(0xA31A1121),
+                            Color(0x001A1121),
+                          ],
+                          stops: [0, 0.42, 0.79],
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
                 Padding(
                   padding: EdgeInsets.all(inset),
                   child: Column(
@@ -105,7 +128,7 @@ class RadioPlayer extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          if (isPlaying && !isBuffering)
+                          if (isPlaying && !isBuffering && !reduceMotion)
                             const AnimatedPlayingBars(
                               color: cream,
                               width: 17,
@@ -133,7 +156,11 @@ class RadioPlayer extends StatelessWidget {
                       ),
                       const SizedBox(height: 10),
                       FractionallySizedBox(
-                        widthFactor: wide ? .58 : .70,
+                        widthFactor: classic
+                            ? .53
+                            : wide
+                                ? .58
+                                : .70,
                         child: AnimatedSwitcher(
                           duration: duration,
                           switchInCurve: Curves.easeOut,
@@ -153,7 +180,11 @@ class RadioPlayer extends StatelessWidget {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: wide ? 32 : 24,
+                                  fontSize: wide
+                                      ? 32
+                                      : classic
+                                          ? 27
+                                          : 24,
                                   height: 1.08,
                                   letterSpacing: -0.65,
                                   color: Colors.white,
@@ -162,7 +193,9 @@ class RadioPlayer extends StatelessWidget {
                               ),
                               const SizedBox(height: 5),
                               Text(
-                                station.subtitle,
+                                classic
+                                    ? station.locationLabel
+                                    : station.subtitle,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
@@ -178,13 +211,13 @@ class RadioPlayer extends StatelessWidget {
                       SizedBox(height: wide ? 26 : 18),
                       Row(
                         children: [
-                          Flexible(child: _playButton(action)),
+                          Flexible(child: _playButton(context, action)),
                           const SizedBox(width: 8),
                           IconButton.filled(
                             onPressed: onSave,
                             tooltip:
                                 isSaved ? 'Unsave station' : 'Save station',
-                            style: _buttonStyle,
+                            style: classic ? _classicStyle : _buttonStyle,
                             icon: AnimatedSwitcher(
                               duration: duration,
                               child: Icon(
@@ -192,7 +225,11 @@ class RadioPlayer extends StatelessWidget {
                                     ? Icons.favorite_rounded
                                     : Icons.favorite_border_rounded,
                                 key: ValueKey(isSaved),
-                                color: isSaved ? radioPeach : Colors.white,
+                                color: isSaved
+                                    ? (classic
+                                        ? const Color(0xffff9bb5)
+                                        : radioPeach)
+                                    : Colors.white,
                               ),
                             ),
                           ),
@@ -202,7 +239,7 @@ class RadioPlayer extends StatelessWidget {
                               key: const Key('radio_surprise_button'),
                               onPressed: onShuffle,
                               tooltip: 'Surprise me',
-                              style: _buttonStyle,
+                              style: classic ? _classicStyle : _buttonStyle,
                               icon: const Icon(Icons.shuffle_rounded),
                             ),
                           ],
@@ -219,7 +256,7 @@ class RadioPlayer extends StatelessWidget {
     );
   }
 
-  Widget _playButton(String action) {
+  Widget _playButton(BuildContext context, String action) {
     const ink = Color(0xFF25151A);
     return Semantics(
       key: const Key('radio_hero_play_button'),
@@ -236,7 +273,9 @@ class RadioPlayer extends StatelessWidget {
             disabledForegroundColor: ink,
             minimumSize: const Size(90, 46),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            padding: const EdgeInsets.fromLTRB(13, 0, 18, 0),
+            padding: context.tokens.isClassic
+                ? const EdgeInsets.fromLTRB(10, 0, 14, 0)
+                : const EdgeInsets.fromLTRB(13, 0, 18, 0),
             shape: const StadiumBorder(),
           ),
           icon: isBuffering && !reduceMotion
@@ -263,6 +302,12 @@ class RadioPlayer extends StatelessWidget {
     );
   }
 
+  static final _classicStyle = IconButton.styleFrom(
+    backgroundColor: const Color(0xff614883),
+    foregroundColor: Colors.white,
+    minimumSize: const Size.square(44),
+    iconSize: 21,
+  );
   static final _buttonStyle = IconButton.styleFrom(
     backgroundColor: const Color(0xAD332937),
     foregroundColor: Colors.white,

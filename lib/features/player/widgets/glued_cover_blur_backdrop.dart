@@ -31,22 +31,28 @@ class GluedCoverBlurBackdrop extends StatefulWidget {
     this.oldAtmosphere,
     this.morphProgress,
     this.fullBlur = false,
+    this.expressiveGlass = false,
+    this.compactBlur = false,
     this.onDoubleTap,
     super.key,
   }) : assert((track == null) != (artwork == null));
 
   final MediaTrack? track;
 
-  /// A custom cover for collections without album art. As with [track], the
-  /// same artwork is used at every blur level and in the extended bottom strip.
+  /// A painted cover for collections without album art.
   final Widget? artwork;
   final double screenW;
   final double screenH;
   final double heroH;
+
+  double get coverHeight => math.max(heroH, screenH * .68)
+      .clamp(1.0, math.max(1.0, screenH));
   final CoverAtmosphere atmosphere;
   final CoverAtmosphere? oldAtmosphere;
   final ValueListenable<double>? morphProgress;
   final bool fullBlur;
+  final bool expressiveGlass;
+  final bool compactBlur;
   final VoidCallback? onDoubleTap;
 
   /// Normalized vertical `[start, end]` band (in `0..1` of `screenH`) where the
@@ -154,6 +160,7 @@ class GluedCoverBlurBackdrop extends StatefulWidget {
         heroH,
         morphProgress != null,
         artwork,
+        compactBlur,
         track?.artworkUrl,
         track?.localCoverPath,
         track?.accentSeed,
@@ -164,7 +171,7 @@ class GluedCoverBlurBackdrop extends StatefulWidget {
     final safeH = math.max(1.0, screenH);
     // Cover extends deep behind the title zone so sharp & soft blur layers
     // finish fading to 0 alpha well above the cover-to-tail transition.
-    final coverH = math.max(heroH, safeH * 0.68).clamp(1.0, safeH);
+    final coverH = coverHeight;
     final coverFrac = (coverH / safeH).clamp(0.45, 0.92);
 
     // Progressive feather bands (in full-screen 0..1 coordinates):
@@ -177,12 +184,6 @@ class GluedCoverBlurBackdrop extends StatefulWidget {
     final midStart = (coverFrac * 0.78).clamp(0.40, 0.62);
     final midEnd = math.min(0.88, coverFrac + 0.16);
 
-    // Decode compact 192px texture strictly for the sigma: 68 deep-blur cloud
-    // (visually identical after a 68px Gaussian blur) while keeping sharp/soft/
-    // mid layers at full resolution when `!fullBlur`.
-    final deepBlurCanvas = _buildFullCanvas(coverH, decodeSize: 192.0);
-    final fullCanvas = deepOnly ? null : _buildFullCanvas(coverH);
-
     Widget feather(Widget child, double start, double end) {
       final mask = ProgressiveArtworkBlur.fade(start, end);
       return IgnorePointer(
@@ -194,6 +195,24 @@ class GluedCoverBlurBackdrop extends StatefulWidget {
       );
     }
 
+    // The illustrated skyline already has a matching solid backdrop. Paint
+    // it once and dissolve into that color instead of drawing the city again
+    // for every blur level and mirrored strip on the first visible frame.
+    if (artwork != null && !deepOnly) {
+      return PlayerArtworkBoundary(
+        child: feather(
+          Align(
+            alignment: Alignment.topCenter,
+            child: _buildCoverTile(coverH),
+          ),
+          sharpStart,
+          sharpEnd,
+        ),
+      );
+    }
+
+    final deepBlurCanvas = _buildFullCanvas(coverH, decodeSize: 192.0);
+    final fullCanvas = deepOnly ? null : _buildFullCanvas(coverH);
     final layers = Stack(
       fit: StackFit.expand,
       children: [
@@ -224,12 +243,22 @@ class GluedCoverBlurBackdrop extends StatefulWidget {
             softStart,
             softEnd,
           ),
-          feather(fullCanvas, sharpStart, sharpEnd),
+          if (!compactBlur) feather(fullCanvas, sharpStart, sharpEnd),
         ],
       ],
     );
-    if (track == null) {
-      return RepaintBoundary(child: layers);
+    if (compactBlur && fullCanvas != null) {
+      // Even the softest filter spans ten logical pixels. Only the sharp
+      // foreground needs device resolution. Preserve the same feather masks.
+      return PlayerArtworkBoundary(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            PlayerArtworkBoundary(maxPixelRatio: 1, child: layers),
+            feather(fullCanvas, sharpStart, sharpEnd),
+          ],
+        ),
+      );
     }
     return PlayerArtworkBoundary(child: layers);
   }
@@ -273,11 +302,9 @@ class _GluedCoverBlurBackdropState extends State<GluedCoverBlurBackdrop> {
 
   @override
   Widget build(BuildContext context) {
-    // Contrast-clamped dark-tinted atmospheric scrim over the lower blurred
-    // half: lerps the extracted deep dominant cover tone toward a dark neutral
-    // base and ramps smoothly via C2 smootherStep to ~92.5% opacity (alpha 236)
-    // across the controls zone so even pure white/tan covers maintain >= 4.5:1
-    // WCAG contrast without looking pale, hazy, or muddy.
+    // Let the local cover colours remain visible through the controls.
+    // Other player styles retain their denser scrim.
+    final glass = widget.expressiveGlass;
     final sharpStart = GluedCoverBlurBackdrop.blurBandFor(
       screenH: widget.screenH,
       heroH: widget.heroH,
@@ -301,9 +328,11 @@ class _GluedCoverBlurBackdropState extends State<GluedCoverBlurBackdrop> {
         Colors.transparent,
         for (var i = 1; i <= 14; i++)
           base.withAlpha(
-            (ProgressiveArtworkBlur.smootherStep(i / 14.0) * 234).round(),
+            (ProgressiveArtworkBlur.smootherStep(i / 14.0) *
+                    (glass ? 184 : 234))
+                .round(),
           ),
-        base.withAlpha(242),
+        base.withAlpha(glass ? 184 : 242),
       ];
     }
 
@@ -318,7 +347,7 @@ class _GluedCoverBlurBackdropState extends State<GluedCoverBlurBackdrop> {
       final richBase = resolveRichScrimBase(darkBottom);
       return DecoratedBox(
         decoration: BoxDecoration(
-          color: fullBlur ? richBase.withAlpha(206) : null,
+          color: fullBlur ? richBase.withAlpha(glass ? 184 : 206) : null,
           gradient: fullBlur
               ? null
               : LinearGradient(

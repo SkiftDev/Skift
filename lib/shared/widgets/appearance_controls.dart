@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/providers/skift_providers.dart';
 import '../../core/theme/skift_theme.dart';
 import 'apple_x_settings.dart';
+import 'expressive_settings_controls.dart';
 import 'skift_luxury_switch.dart';
 
 class AppearanceHeading extends StatelessWidget {
@@ -37,31 +38,33 @@ class AppearanceGroup extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => context.tokens.isAppleX
-      ? AppleXSettingsGroup(
-          indent: 16,
-          children: children,
-        )
-      : Material(
-          color: context.settingsCardColor,
-          borderRadius: BorderRadius.circular(18),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (i, child) in children.indexed) ...[
-                if (i > 0)
-                  Divider(
-                    height: 1,
-                    thickness: .5,
-                    indent: 16,
-                    color: context.settingsDividerColor,
-                  ),
-                child,
-              ],
-            ],
-          ),
-        );
+  Widget build(BuildContext context) => context.tokens.isMaterial3Expressive
+      ? ExpressiveSettingsGroup(children: children)
+      : context.tokens.isAppleX
+          ? AppleXSettingsGroup(
+              indent: 16,
+              children: children,
+            )
+          : Material(
+              color: context.settingsCardColor,
+              borderRadius: BorderRadius.circular(18),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (i, child) in children.indexed) ...[
+                    if (i > 0)
+                      Divider(
+                        height: 1,
+                        thickness: .5,
+                        indent: 16,
+                        color: context.settingsDividerColor,
+                      ),
+                    child,
+                  ],
+                ],
+              ),
+            );
 }
 
 class AppearanceToggle extends StatelessWidget {
@@ -123,12 +126,16 @@ class AppearanceToggle extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              SkiftLuxurySwitch(
-                key: switchKey,
-                value: value,
-                onChanged: change,
-                compact: true,
-              ),
+              if (context.tokens.isMaterial3Expressive)
+                ExpressiveSettingsSwitch(
+                    key: switchKey, value: value, onChanged: change)
+              else
+                SkiftLuxurySwitch(
+                  key: switchKey,
+                  value: value,
+                  onChanged: change,
+                  compact: true,
+                ),
             ],
           ),
         ),
@@ -213,22 +220,25 @@ class AppearanceSegments<T extends Object> extends ConsumerWidget {
                         child: Container(
                           margin: const EdgeInsets.all(4),
                           decoration: BoxDecoration(
-                            color: dark
-                                ? Color.alphaBlend(
-                                    colors.ink.withValues(alpha: .18),
-                                    colors.canvas,
-                                  )
-                                : Colors.white,
+                            color: colors.isMaterial3Expressive
+                                ? colors.accent
+                                : dark
+                                    ? Color.alphaBlend(
+                                        colors.ink.withValues(alpha: .18),
+                                        colors.canvas,
+                                      )
+                                    : Colors.white,
                             borderRadius: BorderRadius.circular(20),
-                            boxShadow: colors.isAppleX
-                                ? null
-                                : const [
-                                    BoxShadow(
-                                      color: Color(0x20000000),
-                                      blurRadius: 4,
-                                      offset: Offset(0, 1),
-                                    ),
-                                  ],
+                            boxShadow:
+                                colors.isAppleX || colors.isMaterial3Expressive
+                                    ? null
+                                    : const [
+                                        BoxShadow(
+                                          color: Color(0x20000000),
+                                          blurRadius: 4,
+                                          offset: Offset(0, 1),
+                                        ),
+                                      ],
                           ),
                         ),
                       ),
@@ -261,7 +271,9 @@ class AppearanceSegments<T extends Object> extends ConsumerWidget {
                                         entry.value,
                                         style: label?.copyWith(
                                           color: selected == entry.key
-                                              ? colors.ink
+                                              ? (colors.isMaterial3Expressive
+                                                  ? colors.onAccent
+                                                  : colors.ink)
                                               : colors.ink
                                                   .withValues(alpha: .74),
                                         ),

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'classic_lab_style.dart';
 
 import '../../../core/models/audio_fx_state.dart';
 import '../../../core/theme/skift_scroll_behavior.dart';
@@ -362,11 +363,32 @@ class StudioTapeTransportStrip extends StatelessWidget {
     final tokens = context.tokens;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
+    final studio = ClassicLabStyle.of(context);
+    if (studio != null) {
+      return Row(children: [
+        for (final rate in _detents)
+          Expanded(child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: TextButton(
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                backgroundColor: (speed-rate).abs()<.015 ? tokens.classicControl : tokens.surface,
+                foregroundColor: (speed-rate).abs()<.015 ? tokens.onClassicControl : tokens.ink,
+              ),
+              onPressed: () {
+                HapticFeedback.selectionClick();
+                onSpeedSelected(rate);
+              },
+              child: FittedBox(fit: BoxFit.scaleDown, child: Text('${rate.toStringAsFixed(2)}×')),
+            ),
+          ),),
+      ],);
+    }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF08070C) : const Color(0xFFEAE5F2),
-        borderRadius: BorderRadius.circular(9),
+        color: ClassicLabStyle.of(context) != null ? tokens.surface : isDark ? const Color(0xFF08070C) : const Color(0xFFEAE5F2),
+        borderRadius: BorderRadius.circular(ClassicLabStyle.of(context) != null ? 19 : 9),
         border: Border.all(
           color: isDark
               ? Colors.white.withAlpha(20)
@@ -1185,7 +1207,7 @@ class StudioCompTransferBridge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF07060B) : const Color(0xFFE7E2F0),
+        color: ClassicLabStyle.of(context) != null ? tokens.surface : isDark ? const Color(0xFF07060B) : const Color(0xFFE7E2F0),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: isDark
@@ -1759,11 +1781,11 @@ class _OledScopeFrame extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
-      height: height,
+      height: ClassicLabStyle.of(context) != null ? height + 26 : height,
       width: double.infinity,
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF07060B) : const Color(0xFFE7E2F0),
-        borderRadius: BorderRadius.circular(9),
+        color: ClassicLabStyle.of(context) != null ? tokens.surface : isDark ? const Color(0xFF07060B) : const Color(0xFFE7E2F0),
+        borderRadius: BorderRadius.circular(ClassicLabStyle.of(context) != null ? 19 : 9),
         border: Border.all(
           color: isDark
               ? Colors.white.withAlpha(20)
@@ -1774,6 +1796,7 @@ class _OledScopeFrame extends StatelessWidget {
       child: Stack(
         children: [
           Positioned.fill(
+            top: ClassicLabStyle.of(context) != null ? 15 : 0,
             child: CustomPaint(painter: painter),
           ),
           Positioned(
@@ -1787,7 +1810,7 @@ class _OledScopeFrame extends StatelessWidget {
                     leftTag,
                     style: SkiftTheme.mono(
                       color: accent.withAlpha(220),
-                      size: 7.4,
+                      size: ClassicLabStyle.of(context) != null ? 9.0 : 7.4,
                       weight: FontWeight.w800,
                       letterSpacing: 0.35,
                     ),
@@ -1797,7 +1820,7 @@ class _OledScopeFrame extends StatelessWidget {
                     rightTag,
                     style: SkiftTheme.mono(
                       color: tokens.inkMuted,
-                      size: 7.4,
+                      size: ClassicLabStyle.of(context) != null ? 9.0 : 7.4,
                       weight: FontWeight.w700,
                     ),
                   ),

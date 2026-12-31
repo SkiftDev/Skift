@@ -1,3 +1,5 @@
+import '../../shared/widgets/classic_heading.dart';
+import '../../shared/widgets/classic_backdrop.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -82,7 +84,8 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
           children: [
-            Text(
+            tokens.isClassic ? const ClassicHeading('Discovery controls', size: 25)
+                : Text(
               'Discovery controls',
               style: context.text.headlineSmall
                   ?.copyWith(fontWeight: FontWeight.w800),
@@ -235,7 +238,7 @@ class _DiscoverySheetState extends ConsumerState<DiscoverySheet> {
                 ],
               ),
           ],
-        ),
+        ).withClassicArt(context),
       ),
     );
   }
